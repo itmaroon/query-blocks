@@ -587,6 +587,9 @@ const ModifyFieldElement = async (
 								if (imgNode.type === "image") {
 									$img.attr("src", imgNode.url);
 									$img.attr("alt", imgNode.alt || "");
+									// ひな型の画像（サンプル）の srcset / sizes が残ると、ブラウザは src ではなく srcset を優先し、サンプル画像が出る。
+									// ひな型の画像がメディアライブラリに登録されているサイト（移植先など）では、WordPress が、この srcset を付ける
+									$img.removeAttr("srcset").removeAttr("sizes");
 									newWrapper.append(newSlide);
 								}
 							});
