@@ -299,6 +299,50 @@ msgctxt "block title"
 msgid "Pickup Posts"
 msgstr ""
 
+#: build/blocks/post-pickup/index.js:1
+msgid "Link scroll to slider"
+msgstr "スクロールとスライダーを連動させる"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "When an item passes the center of the screen, the slider in the same section switches to the slide with the same order. Use the same post type, query and order for both."
+msgstr "項目が画面の中央を通ると、同じセクションにあるスライダーが、同じ順番のスライドに切り替わります。スライダー内の Pickup Posts とは、同じ投稿タイプ・条件・並び順にしてください。"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Order By"
+msgstr "並び順"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Date (default)"
+msgstr "公開日（初期値）"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Order (Page Attributes)"
+msgstr "順序（ページ属性）"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Title"
+msgstr "タイトル"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Random"
+msgstr "ランダム"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Uses the \"Order\" number in each post's Page Attributes. The post type needs the Page Attributes support. Posts with 0 (not set) come last, and posts with the same number are sorted by newest date."
+msgstr "各投稿の「ページ属性」の「順序」の数字を使います。投稿タイプで「ページ属性」を有効にしておく必要があります。0（未設定）の投稿は最後になり、数字が同じ投稿は、公開日の新しい順に並べます。"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Order Direction"
+msgstr "並び順の向き"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Ascending"
+msgstr "昇順"
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Descending"
+msgstr "降順"
+
 #~ msgid "Decimal Num"
 #~ msgstr "小数"
 

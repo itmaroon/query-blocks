@@ -3,7 +3,7 @@ Contributors:      itmaroon
 Tags:              block, post, taxsonomy, field, query
 Requires at least: 6.4
 Tested up to:      7.1
-Stable tag:        2.1.2
+Stable tag:        2.2.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP: 8.2.10
@@ -76,6 +76,13 @@ OR…
 8. Post Pagination forward/backward navigation
 
 == Changelog ==
+= 2.2.0 =
+- Added: Post Pickup has a new "Order By" setting (Select Query Type: Nomal). You can order by date (default), by "Order" (Page Attributes), by title, or randomly, and choose ascending or descending. Existing blocks keep their current order (newest first) because the setting is saved only when it is used.
+- Added: when ordering by "Order" (Page Attributes), posts whose order is 0 (not set) come last, and posts with the same number are sorted by newest date. The post type needs the Page Attributes support.
+- Improved: the search endpoint (itmar-rest-api/v1/search) accepts only known "orderby" values and ASC/DESC for "order"; anything else is ignored.
+- Note: when a Post Pickup linked to a slider (scroll link) and the slider's own Post Pickup show the same posts, set the same order on both so that the images and the texts match.
+- Improved: Japanese translations were added for the new settings.
+
 = 2.1.2 =
 - Fixed: images from a gallery field were replaced in the slider, but the sample image still showed because the template image kept its srcset. This happened on sites where the sample image is registered in the media library. The srcset and sizes attributes are now removed when the image is replaced.
 

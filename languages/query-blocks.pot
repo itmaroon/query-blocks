@@ -287,3 +287,47 @@ msgstr ""
 msgctxt "block title"
 msgid "Pickup Posts"
 msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Link scroll to slider"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "When an item passes the center of the screen, the slider in the same section switches to the slide with the same order. Use the same post type, query and order for both."
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Order By"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Date (default)"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Order (Page Attributes)"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Title"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Random"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Uses the \"Order\" number in each post's Page Attributes. The post type needs the Page Attributes support. Posts with 0 (not set) come last, and posts with the same number are sorted by newest date."
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Order Direction"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Ascending"
+msgstr ""
+
+#: build/blocks/post-pickup/index.js:1
+msgid "Descending"
+msgstr ""

@@ -8,6 +8,7 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 	InspectorControls,
+	__experimentalPanelColorGradientSettings as PanelColorGradientSettings,
 } from "@wordpress/block-editor";
 
 import {
@@ -19,6 +20,7 @@ import {
 	RangeControl,
 	TextControl,
 	SelectControl,
+	ToggleControl,
 } from "@wordpress/components";
 import { useEffect, useMemo, useState, useRef } from "@wordpress/element";
 
@@ -129,6 +131,18 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		searchWord,
 		searchFields,
 		numberOfItems,
+		scrollLink,
+		orderBy,
+		order,
+		cardLayout,
+		cardColumns,
+		cardColumnsMobile,
+		cardGap,
+		showRank,
+		rankShape,
+		rankColor1,
+		rankColor2,
+		rankColor3,
 		posts,
 		numberOfTotal,
 		currentPage,
@@ -151,7 +165,18 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 
 	//インナーブロックのひな型を用意
 	const TEMPLATE = [];
-	const blockProps = useBlockProps();
+	const blockProps = useBlockProps({
+		className: showRank
+			? `has-rank${rankShape === "square" ? " rank-square" : ""}`
+			: undefined,
+		style: showRank
+			? {
+					...(rankColor1 ? { "--rank-color-1": rankColor1 } : {}),
+					...(rankColor2 ? { "--rank-color-2": rankColor2 } : {}),
+					...(rankColor3 ? { "--rank-color-3": rankColor3 } : {}),
+			  }
+			: undefined,
+	});
 	const innerBlocksProps = useInnerBlocksProps(blockProps, {
 		allowedBlocks: ALLOWED_BLOCKS,
 		template: TEMPLATE,
@@ -218,13 +243,13 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 
 		if (!parentBlock || parentBlock.name !== "itmar/slide-mv") return;
 
-		const slideCount =
-			pickupType === "single"
-				? 1
-				: (parentBlock?.attributes?.slideInfo?.defaultPerView || 0) + 2;
-		const slide_innerBlocks = parentBlock.innerBlocks
-			.filter((block) => block.name !== "itmar/pickup-posts")
-			.slice(0, slideCount);
+		//スライドのデザインは、slide-mv の中に置かれた design-group をすべて記録する
+		//（以前は「同時に見せる枚数 + 2」で打ち切っていたため、背景用の1枚表示では3件で止まっていた）
+		const slideBlocks = parentBlock.innerBlocks.filter(
+			(block) => block.name !== "itmar/pickup-posts",
+		);
+		const slide_innerBlocks =
+			pickupType === "single" ? slideBlocks.slice(0, 1) : slideBlocks;
 
 		if (slide_innerBlocks.length === 0) return;
 
@@ -237,7 +262,6 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 	}, [
 		parentBlock?.innerBlocks,
 		parentBlock?.name,
-		parentBlock?.attributes?.slideInfo?.defaultPerView,
 		pickupType,
 	]);
 
@@ -366,9 +390,23 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		  )
 		: selectedFields;
 
-	const rebuildBlocksAttributesArray = hasExistingGallerySlide
-		? normalizeGallerySlideClass(blocksAttributesArray)
+	//slide-mv の中の Pickup Posts では、スライドのデザインは、slide-mv に置かれた design-group をそのまま使う。
+	//（保存済みの記録を使うと、記録より多く置いたスライドが、再構成のたびに空のスライドに置き換わる）
+	const isInSlideMv = parentBlock?.name === "itmar/slide-mv";
+	const slideDesignBlocks = isInSlideMv
+		? (parentBlock?.innerBlocks || []).filter(
+				(block) => block.name !== "itmar/pickup-posts",
+		  )
+		: [];
+	const useSlideDesigns =
+		isInSlideMv && pickupType !== "single" && slideDesignBlocks.length > 0;
+	const rebuildSourceArray = useSlideDesigns
+		? slideDesignBlocks.map(serializeBlockTree)
 		: blocksAttributesArray;
+
+	const rebuildBlocksAttributesArray = hasExistingGallerySlide
+		? normalizeGallerySlideClass(rebuildSourceArray)
+		: rebuildSourceArray;
 
 	useEffect(() => {
 		const gallerySlideField = selectedFields.find(
@@ -409,18 +447,41 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 
 	//表示フィールド変更によるインナーブロックの再構成
 	//ペースト対象のチェック配列
+	//デザインが1つだけのレイアウト（縦に並べる single / 横に並べる row）。スライダーの中では使わない
+	const oneDesign =
+		!isInSlideMv &&
+		pickupType === "multi" &&
+		(cardLayout === "single" || cardLayout === "row");
 	const sectionCount =
 		pickupType === "single"
 			? 1
-			: parentBlock?.name === "itmar/slide-mv"
-			? parentBlock?.attributes.slideInfo.defaultPerView + 2
+			: useSlideDesigns
+			? slideDesignBlocks.length
+			: isInSlideMv
+			? (parentBlock?.attributes?.slideInfo?.defaultPerView || 0) + 2
+			: oneDesign
+			? 1
 			: 4;
 	const domType = parentBlock?.name === "itmar/slide-mv" ? "div" : "form";
 	const insert_id =
 		parentBlock?.name === "itmar/slide-mv" ? parentId : clientId;
 
+	//ユニットが足りないとき（1つのレイアウトから4スタイルに戻したとき）は、先頭のデザインを複製して埋める
+	const paddedBlocksAttributesArray =
+		!isInSlideMv &&
+		rebuildBlocksAttributesArray.length >= 1 &&
+		rebuildBlocksAttributesArray.length < sectionCount
+			? [
+					...rebuildBlocksAttributesArray,
+					...Array.from(
+						{ length: sectionCount - rebuildBlocksAttributesArray.length },
+						() => JSON.parse(JSON.stringify(rebuildBlocksAttributesArray[0])),
+					),
+			  ]
+			: rebuildBlocksAttributesArray;
+
 	useRebuildChangeField(
-		rebuildBlocksAttributesArray,
+		paddedBlocksAttributesArray,
 		rebuildSelectedFields,
 		pickupType,
 		dispTaxonomies,
@@ -492,6 +553,46 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 							setAttributes({ pickupQuery: changeOption });
 						}}
 					/>
+
+					{pickupQuery === "nomal" && (
+						<>
+							<SelectControl
+								label={__("Order By", "query-blocks")}
+								value={orderBy ?? ""}
+								options={[
+									{ label: __("Date (default)", "query-blocks"), value: "" },
+									{ label: __("Order (Page Attributes)", "query-blocks"), value: "menu_order" },
+									{ label: __("Title", "query-blocks"), value: "title" },
+									{ label: __("Random", "query-blocks"), value: "rand" },
+								]}
+								help={
+									orderBy === "menu_order"
+										? __(
+												"Uses the \"Order\" number in each post's Page Attributes. The post type needs the Page Attributes support. Posts with 0 (not set) come last, and posts with the same number are sorted by newest date.",
+												"query-blocks",
+											)
+										: ""
+								}
+								onChange={(val: string) =>
+									setAttributes({
+										orderBy: val || undefined,
+										order: val ? order : undefined,
+									})
+								}
+							/>
+							{orderBy && orderBy !== "rand" && (
+								<SelectControl
+									label={__("Order Direction", "query-blocks")}
+									value={order ?? (orderBy === "menu_order" || orderBy === "title" ? "asc" : "desc")}
+									options={[
+										{ label: __("Ascending", "query-blocks"), value: "asc" },
+										{ label: __("Descending", "query-blocks"), value: "desc" },
+									]}
+									onChange={(val: string) => setAttributes({ order: val })}
+								/>
+							)}
+						</>
+					)}
 
 					<div className="itmar_title_type">
 						<RadioControl
@@ -565,9 +666,117 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 							/>
 						</PanelRow>
 					)}
+					{pickupType === "multi" && (
+						<ToggleControl
+							label={__("Link scroll to slider", "query-blocks")}
+							checked={!!scrollLink}
+							onChange={(val) => setAttributes({ scrollLink: val })}
+							help={__(
+								"When an item passes the center of the screen, the slider in the same section switches to the slide with the same order. Use the same post type, query and order for both.",
+								"query-blocks",
+							)}
+						/>
+					)}
 				</PanelBody>
 			</InspectorControls>
 			<InspectorControls group="styles">
+				{!isInSlideMv && pickupType === "multi" && (
+					<PanelBody title={__("Card Layout", "query-blocks")}>
+						<SelectControl
+							label={__("Layout pattern", "query-blocks")}
+							value={cardLayout || "styles4"}
+							options={[
+								{
+									label: __("4 styles (by image shape)", "query-blocks"),
+									value: "styles4",
+								},
+								{
+									label: __("One design, vertical list", "query-blocks"),
+									value: "single",
+								},
+								{
+									label: __("One design, cards in a row", "query-blocks"),
+									value: "row",
+								},
+							]}
+							help={
+								cardLayout === "row"
+									? __(
+											"Every post uses the same card design. The cards are laid out side by side on the front end; the editor shows one card.",
+											"query-blocks",
+									  )
+									: cardLayout === "single"
+									? __(
+											"Every post uses the same card design, one below another.",
+											"query-blocks",
+									  )
+									: __(
+											"The card design is chosen from 4 styles by the image's shape and the item number.",
+											"query-blocks",
+									  )
+							}
+							onChange={(val: string) => setAttributes({ cardLayout: val })}
+						/>
+						<ToggleControl
+							label={__("Show item number", "query-blocks")}
+							checked={!!showRank}
+							onChange={(val) => setAttributes({ showRank: val })}
+							help={__(
+								"Shows 1, 2, 3... in the top-left corner of the element with the class \"unit_image\" in each card. The color follows the theme's accent color.",
+								"query-blocks",
+							)}
+						/>
+						{showRank && (
+							<SelectControl
+								label={__("Number shape", "query-blocks")}
+								value={rankShape || "triangle"}
+								options={[
+									{ label: __("Triangle", "query-blocks"), value: "triangle" },
+									{ label: __("Square", "query-blocks"), value: "square" },
+								]}
+								onChange={(val: string) => setAttributes({ rankShape: val })}
+							/>
+						)}
+						{cardLayout === "row" && (
+							<>
+								<RangeControl
+									label={__("Columns (DeskTop)", "query-blocks")}
+									value={cardColumns}
+									min={1}
+									max={6}
+									onChange={(val) => setAttributes({ cardColumns: val })}
+								/>
+								<RangeControl
+									label={__("Columns (Mobile)", "query-blocks")}
+									value={cardColumnsMobile}
+									min={1}
+									max={3}
+									onChange={(val) => setAttributes({ cardColumnsMobile: val })}
+								/>
+								<TextControl
+									label={__("Gap between cards", "query-blocks")}
+									value={cardGap}
+									help={__("Example: 24px, 2rem", "query-blocks")}
+									onChange={(val: string) =>
+										setAttributes({ cardGap: val || "24px" })
+									}
+								/>
+							</>
+						)}
+					</PanelBody>
+				)}
+				{!isInSlideMv && pickupType === "multi" && showRank && (
+					<PanelColorGradientSettings
+						title={__("Item Number Color", "query-blocks")}
+						initialOpen={false}
+						settings={[1, 2, 3].map((n) => ({
+							colorValue: attributes[`rankColor${n}`] || undefined,
+							label: sprintf(__("No. %d background", "query-blocks"), n),
+							onColorChange: (c) => setAttributes({ [`rankColor${n}`]: c || "" }),
+						}))}
+					/>
+				)}
+				{!oneDesign && (
 				<PanelBody title={__("Unit Style Copy&Past", "query-blocks")}>
 					<div className="itmar_post_block_notice">
 						{blocksAttributesArray.map((styleObj, index) => {
@@ -680,6 +889,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 						})}
 					</div>
 				</PanelBody>
+				)}
 			</InspectorControls>
 
 			{/* 親ブロックがitmar/slide-mvのときはレンダリングしない */}

@@ -25,6 +25,40 @@
 			"type": "number",
 			"default": 3
 		},
+		"showRank": {
+			"type": "boolean",
+			"default": false
+		},
+		"rankShape": { "type": "string", "default": "triangle" },
+		"rankColor1": { "type": "string", "default": "" },
+		"rankColor2": { "type": "string", "default": "" },
+		"rankColor3": { "type": "string", "default": "" },
+		"cardLayout": {
+			"type": "string",
+			"default": "styles4"
+		},
+		"cardColumns": {
+			"type": "number",
+			"default": 3
+		},
+		"cardColumnsMobile": {
+			"type": "number",
+			"default": 1
+		},
+		"cardGap": {
+			"type": "string",
+			"default": "24px"
+		},
+		"scrollLink": {
+			"type": "boolean",
+			"default": false
+		},
+		"orderBy": {
+			"type": "string"
+		},
+		"order": {
+			"type": "string"
+		},
 		"posts":{
 			"type":"array",
 			"default":[]

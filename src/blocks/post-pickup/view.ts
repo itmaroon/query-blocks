@@ -5,6 +5,7 @@ import {
 	setState,
 } from "itmar-block-packages";
 import { pickupChange } from "../../front-common";
+import { setupScrollLink } from "../../scrollLink";
 
 // 「同じ state で二重に pickupChange しない」ためのガード
 const lastRunKey = new Map();
@@ -89,6 +90,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 		// swiper のときだけ、初回に隠しラップ
 		if (fillFlg) prepareSwiperHideWrapper(pickupEl);
+
+		// スクロール連動（スライダーの中の Pickup Posts では使わない）
+		if (!fillFlg && pickupEl.dataset.scroll_link === "true") {
+			setupScrollLink(pickupEl);
+		}
 
 		// ✅ 初期 state を store に投入
 		setState(ctx.id, initial);

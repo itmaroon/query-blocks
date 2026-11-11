@@ -145,9 +145,12 @@ const searchFieldObjects = (obj: unknown, fieldKey: string): unknown => {
 const getSearchRecordsFromAPI = async (
 	query: QueryParams,
 ): Promise<SearchResponse | undefined> => {
-	const queryString = new URLSearchParams(
-		query as Record<string, string>,
-	).toString();
+	//表示言語（多言語プラグインが <html data-itmar-lang> で知らせる）の投稿に絞る
+	const lang = document.documentElement.dataset.itmarLang;
+	const queryString = new URLSearchParams({
+		...(query as Record<string, string>),
+		...(lang ? { lang } : {}),
+	}).toString();
 
 	try {
 		const response = await fetch(
@@ -468,7 +471,10 @@ const ModifyFieldElement = async (
 									dispContent = fieldValue;
 								}
 							} else if (fieldName === "title") {
-								dispContent = fieldValue.rendered;
+								//rendered は HTML（引用符などが &#8220; になる）なので、textContent に入れる前に文字へ戻す
+									const decoder = document.createElement("textarea");
+									decoder.innerHTML = fieldValue.rendered;
+									dispContent = decoder.value;
 							} else {
 								dispContent = fieldValue;
 							}
@@ -493,6 +499,14 @@ const ModifyFieldElement = async (
 					} else {
 						el.innerHTML = fieldValue;
 					}
+
+					break;
+				case "core/post-content":
+					//投稿の本文（デザインブロックを含む）を、そのまま入れる。スタイルは、追加された要素に、各ブロックのビュースクリプトが当てる
+					el.innerHTML =
+						typeof fieldValue === "object" && fieldValue
+							? fieldValue.rendered || ""
+							: fieldValue || "";
 
 					break;
 				case "core/image":
@@ -899,6 +913,49 @@ const buildClone = (selected: Element): Element => {
 	return $clone[0];
 };
 
+//カードの高さまで、上から下へ開くアニメーション。動きを減らす設定のときは何もしない
+const openDown = (
+	container: HTMLElement,
+	fromHeight: number,
+	cards: Element[],
+) => {
+	if (
+		typeof container.animate !== "function" ||
+		window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+		cards.length === 0
+	) {
+		return;
+	}
+	const toHeight = container.getBoundingClientRect().height;
+	if (!fromHeight || !toHeight || fromHeight === toHeight) {
+		//高さが同じでも、カードはふわっと見せる
+		cards.forEach((card) =>
+			(card as HTMLElement).animate?.([{ opacity: 0 }, { opacity: 1 }], {
+				duration: 400,
+				easing: "ease-out",
+			}),
+		);
+		return;
+	}
+	const prevOverflow = container.style.overflow;
+	container.style.overflow = "hidden";
+	const anim = container.animate(
+		[{ height: `${fromHeight}px` }, { height: `${toHeight}px` }],
+		{ duration: 500, easing: "ease-in-out" },
+	);
+	cards.forEach((card) =>
+		(card as HTMLElement).animate?.([{ opacity: 0 }, { opacity: 1 }], {
+			duration: 500,
+			easing: "ease-out",
+		}),
+	);
+	const done = () => {
+		container.style.overflow = prevOverflow;
+	};
+	anim.onfinish = done;
+	anim.oncancel = done;
+};
+
 //テンプレートにコンテンツを流し込む関数
 const replaceContent = async (
 	pickpData: PickupPost[],
@@ -908,6 +965,7 @@ const replaceContent = async (
 	pickupType: string | undefined,
 	dispTaxonomies: string[],
 	urlParam = setUrlParam,
+	singleUnit = false,
 ): Promise<void> => {
 	if (!target_block) return;
 	//通常のpickup
@@ -916,11 +974,24 @@ const replaceContent = async (
 
 		if (!template) return; // 念のため防御
 
+		//この描画の通し番号。絞り込みやページ送りで続けて呼ばれたとき、古い描画が後から割り込まないようにする
+		const holder = target_block as Element & { __pickupRun?: number };
+		const runId = (holder.__pickupRun = (holder.__pickupRun || 0) + 1);
+
 		// ② .template_unit の「子要素」を配列にする
 		const target_array = Array.from(template.children);
 
-		//pickupDataの内容によってレンダリングされたDOM要素からデザインの要素を選択
-		for (const [i, pickup] of pickpData.entries()) {
+		const def_tax_map: Record<string, string> = {
+			category: "categories",
+			post_tag: "tags",
+			// 例: カスタムタクソノミー 'product_cat' が REST で /wp/v2/product_cat ならそのまま
+		};
+
+		//1件分のカードを、ひな型から作ってデータを入れる（まだページには入れない）
+		const buildCard = async (
+			pickup: PickupPost,
+			i: number,
+		): Promise<Element | null> => {
 			const featuredMedia = pickup.featured_media;
 			let aspectRatio = 1.2;
 			if (featuredMedia) {
@@ -932,44 +1003,28 @@ const replaceContent = async (
 				}
 			}
 			// ③ 配列から1つ選別（selectTemplateUnit が要素を返す想定）
-
 			const selected =
-				pickupType === "single"
+				pickupType === "single" || singleUnit
 					? target_array[0]
 					: selectTemplateUnit(target_array, aspectRatio, i + 1);
 
-			if (!selected) return;
+			if (!selected) return null;
 
-			// ④ 選ばれた要素をクローンして target_block に挿入
-			let clone = buildClone(selected);
+			// ④ 選ばれた要素をクローン
+			const clone = buildClone(selected);
 
 			//投稿に紐づいたターム情報を取得
 			const taxTermObjects: TaxTermObject[] = [];
-			const def_tax_map: Record<string, string> = {
-				category: "categories",
-				post_tag: "tags",
-				// 例: カスタムタクソノミー 'product_cat' が REST で /wp/v2/product_cat ならそのまま
-			};
-
 			for (const tax of dispTaxonomies) {
 				const endpoint = def_tax_map[tax] ?? tax;
 				const term_info = (await apiFetch({
 					path: `/wp/v2/${endpoint}?post=${pickup.id}`,
 				})) as Array<{ name: string }>;
-
-				// ターム名だけの配列を作成
-				const termNames = term_info.map((term) => term.name);
-
-				// タクソノミー名をキー、値をターム名配列とするオブジェクトを作成
-				const obj = {
-					[tax]: termNames,
-				};
-
-				taxTermObjects.push(obj);
+				taxTermObjects.push({ [tax]: term_info.map((term) => term.name) });
 			}
 
-			//ブロック要素にデータを注入する
-			void ModifyFieldElement(
+			//ブロック要素にデータを注入する（終わるまで待つ）
+			await ModifyFieldElement(
 				clone,
 				pickup,
 				taxTermObjects,
@@ -977,11 +1032,33 @@ const replaceContent = async (
 				i,
 				urlParam,
 			);
-			//データ注入後にブロック挿入
-			target_block.appendChild(clone);
+			return clone;
+		};
+
+		//全件を並べて取得する。ひな型は、その間ずっと見せておく
+		let cards: (Element | null)[] = [];
+		try {
+			cards = await Promise.all(
+				pickpData.map((pickup, i) => buildCard(pickup, i)),
+			);
+		} catch (error) {
+			console.error(error);
 		}
-		//ひな型部分は非表示
-		(template as HTMLElement).style.display = "none"; // jQueryの .hide() 相当
+
+		//後から別の描画が始まっていたら、これは捨てる
+		if (holder.__pickupRun !== runId) return;
+
+		const readyCards = cards.filter((card): card is Element => !!card);
+
+		//ひな型の高さ（開くアニメーションの出発点）
+		const fromHeight = (template as HTMLElement).getBoundingClientRect().height;
+
+		//ひな型を消して、全部のカードを一度に入れる
+		(template as HTMLElement).style.display = "none";
+		const fragment = document.createDocumentFragment();
+		readyCards.forEach((card) => fragment.appendChild(card));
+		target_block.appendChild(fragment);
+
 		//template 内の .hide-wrapper を全部探す
 		const wrappers = template.querySelectorAll(".hide-wrapper");
 		wrappers.forEach((wrapper) => {
@@ -996,6 +1073,9 @@ const replaceContent = async (
 			// 空になった .hide-wrapper を削除
 			parent.removeChild(wrapper);
 		});
+
+		//ひな型の高さから、カードの高さまで、下へ開く（アコーディオン）
+		openDown(target_block as HTMLElement, fromHeight, readyCards);
 	} else {
 		const target_array = Array.from(target_block.children);
 		for (const [i, pickup] of pickpData.entries()) {
@@ -1074,7 +1154,15 @@ export const pickupChange = (
 	const pickupId = pickup.dataset.pickup_id;
 	const pickupType = pickup.dataset.pickup_type;
 	const pickupQury = pickup.dataset.pickup_query;
+	//カードのレイアウト。single / row は、ひな型1つを全部の投稿で使う
+	const cardLayout = pickup.dataset.card_layout;
+	const singleUnit = cardLayout === "single" || cardLayout === "row";
 	const numberOfItems = pickup.dataset.number_of_items;
+	//並び順（未設定なら指定しない＝公開日の新しい順）
+	const orderBy = pickup.dataset.order_by;
+	const orderDir =
+		pickup.dataset.order ??
+		(orderBy === "menu_order" || orderBy === "title" ? "asc" : "desc");
 	//const selectedRest = pickup.dataset.selected_rest;
 	const selectedSlug = pickup.dataset.selected_slug;
 	const taxRelateType = pickup.dataset.tax_relate_type;
@@ -1187,6 +1275,13 @@ export const pickupChange = (
 					page: currentPage + 1,
 					...selectTerms,
 					..._periodQueryObj,
+					...(orderBy
+						? {
+								//メニュー順が同じ投稿は、公開日で並べる
+								orderby: orderBy === "menu_order" ? "menu_order date" : orderBy,
+								order: orderDir,
+						  }
+						: {}),
 			  }
 			: {
 					custom_fields: choiceFields,
@@ -1208,9 +1303,13 @@ export const pickupChange = (
 			if (pickupType === "multi") {
 				postsToRender = rawPosts;
 			} else {
-				targetIndex = rawPosts.findIndex(
-					(post) => post.link?.includes(itmar_post_option?.slug || ""),
-				);
+				//現在の投稿を探す。IDがあればIDで（翻訳版は同じスラッグを持つので、スラッグでは区別できない）
+				const currentId = itmar_post_option?.id;
+				targetIndex = currentId
+					? rawPosts.findIndex((post) => Number(post.id) === currentId)
+					: rawPosts.findIndex(
+							(post) => post.link?.includes(itmar_post_option?.slug || ""),
+					  );
 				if (targetIndex !== -1) postsToRender = [rawPosts[targetIndex]];
 			}
 
@@ -1224,6 +1323,7 @@ export const pickupChange = (
 				pickupType,
 				dispTaxonomies,
 				_setUrlParam,
+				singleUnit,
 			);
 
 			const total = data?.total ?? 0;

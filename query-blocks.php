@@ -6,7 +6,7 @@
  * Description:       A collection of blocks that display WordPress posts
  * Requires at least: 6.4
  * Requires PHP:      8.1.22
- * Version:           2.1.2
+ * Version:           2.2.0
  * Author:            Web Creator ITmaroon
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -77,12 +77,29 @@ function itmar_query_blocks_front()
 			// JavaScriptにスラッグを渡す
 			wp_localize_script('itmar-script-handle', 'itmar_post_option', array(
 				'slug' => $slug,
+				'id' => (int) $post->ID,
 			));
 		}
 	}
 }
 
 add_action('enqueue_block_assets', 'itmar_query_blocks_front');
+
+/*
+ * ピックアップのひな型に置いた「投稿コンテンツ」ブロック（クラス sp_field_content）は、
+ * 投稿の外（トップページなど）では、何も出力されず、ひな型から消えてしまう。
+ * 投稿の中に置いたページでは、そのページ自身の本文を出して、入れ子になる。
+ * どちらも避けて、本文を流し込む（front-common.ts）空の入れ物だけを出す。
+ */
+add_filter('pre_render_block', function ($pre_render, $parsed_block) {
+	if (
+		($parsed_block['blockName'] ?? '') === 'core/post-content'
+		&& in_array('sp_field_content', preg_split('/\s+/', (string) ($parsed_block['attrs']['className'] ?? '')), true)
+	) {
+		return '<div class="wp-block-post-content sp_field_content"></div>';
+	}
+	return $pre_render;
+}, 10, 2);
 
 //シングルページのデータ取得のためのカスタムエンドポイント
 add_action('rest_api_init', function () {
@@ -132,12 +149,20 @@ function itmar_search_endpoint($request)
 	$tax_relation = $request->get_param('tax_relation') ? strtoupper($request->get_param('tax_relation')) : 'AND';
 	$orderby = $request->get_param('orderby');
 	$order = $request->get_param('order');
+	// 並び替えは、許可した値だけを通す（想定外の文字列を WP_Query へ渡さない）
+	$allowed_orderby = array('date', 'title', 'menu_order', 'menu_order date', 'rand', 'modified', 'ID', 'name', 'meta_value_num', 'meta_value');
+	if ($orderby !== null && !in_array($orderby, $allowed_orderby, true)) {
+		$orderby = null;
+	}
+	if ($order !== null) {
+		$order = strtoupper((string) $order) === 'ASC' ? 'ASC' : 'DESC';
+	}
 	$after = $request->get_param('after');
 	$before = $request->get_param('before');
 	$meta_key = $request->get_param('meta_key') ? $request->get_param('meta_key') : null;
 
 	// 選択したカスタムフィールドを取得
-	$choice_fields_prm = $request->get_param('custom_fields');
+	$choice_fields_prm = (string) $request->get_param('custom_fields');
 	$custom_fields = explode(',', $choice_fields_prm);
 	$meta_fields = array_map(function ($field) {
 		return str_replace('meta_', '', $field);
@@ -168,6 +193,13 @@ function itmar_search_endpoint($request)
 		'post_status' => 'publish',
 		//'apply_custom_search_filter' => true
 	);
+
+	// 言語の指定（表示言語の投稿に絞る）。絞り込みは、多言語プラグイン（slug-translater など）が
+	// クエリ変数 itmar_lang に応えて行う。応えるプラグインがなければ、何も絞らない
+	$lang = $request->get_param('lang');
+	if (is_string($lang) && preg_match('/^[A-Za-z0-9-]{1,10}$/', $lang)) {
+		$args['itmar_lang'] = $lang;
+	}
 
 	// meta_key が null でない場合に追加
 	if ($meta_key !== null) {
@@ -259,7 +291,22 @@ function itmar_search_endpoint($request)
 
 
 	// クエリの実行
+	// 並び順が「順序（ページ属性）」のときは、順序が 0（未設定）の投稿を最後にする。
+	// WordPress の既定では 0 が先頭に来てしまい、順序を付けた投稿より前に並ぶため。
+	// 順序が同じ投稿は、公開日の新しい順。
+	$zero_last_filter = null;
+	if ($orderby === 'menu_order date') {
+		$menu_dir = ($order === 'DESC') ? 'DESC' : 'ASC';
+		$zero_last_filter = function ($orderby_sql) use ($menu_dir) {
+			global $wpdb;
+			return "CASE WHEN {$wpdb->posts}.menu_order = 0 THEN 1 ELSE 0 END ASC, {$wpdb->posts}.menu_order {$menu_dir}, {$wpdb->posts}.post_date DESC";
+		};
+		add_filter('posts_orderby', $zero_last_filter);
+	}
 	$query = new WP_Query($args);
+	if ($zero_last_filter) {
+		remove_filter('posts_orderby', $zero_last_filter);
+	}
 
 	$posts = array();
 	if ($query->have_posts()) {

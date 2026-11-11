@@ -54,3 +54,114 @@
     background-position: 200% 0;
   }
 }
+/*
+ * 投稿本文（Pickup Posts が流し込む core/post-content）の横はみ出しを、本文の枠の中で切り取る。
+ * 本文の中の、幅が「内容に合わせる」のグループや、固定幅の画像が、列の幅を超えると、ページ全体が横に広がる。
+ * Android のブラウザは、そのとき、画面の基準を広げるため、粘着の位置が、見えている窓とずれる。
+ * overflow-x: clip は、スクロール領域を作らず、縦方向（overflow-y）の表示や、粘着には、影響しない。
+ */
+.wp-block-itmar-pickup-posts .sp_field_content {
+	overflow-x: clip;
+}
+
+/*
+ * カードの横並び（Card Layout: row）。
+ * ひな型は1つで、全部の投稿が同じデザイン。列数・間隔は block の style の CSS 変数で渡る。
+ */
+.wp-block-itmar-pickup-posts[data-card_layout="row"] {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--pickup-gap, 24px);
+	align-items: stretch;
+
+	> .template_unit,
+	> .wp-block-itmar-design-group {
+		flex: 0 0
+			calc(
+				(100% - var(--pickup-gap, 24px) * (var(--pickup-cols, 3) - 1)) /
+					var(--pickup-cols, 3)
+			);
+		width: auto;
+		max-width: none;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+
+	@media (max-width: 767px) {
+		> .template_unit,
+		> .wp-block-itmar-design-group {
+			flex-basis: calc(
+				(100% - var(--pickup-gap, 24px) * (var(--pickup-cols-sp, 1) - 1)) /
+					var(--pickup-cols-sp, 1)
+			);
+		}
+	}
+}
+
+/*
+ * 番号（Show item number）。各カードの番号を、.unit_image の左上に出す。
+ * 数えるのは CSS カウンターで、色は --itmar-* の役割変数（テーマの配色に従う）。
+ * ひな型（読み込み中の表示）は数えず、番号も出さない。
+ */
+.wp-block-itmar-pickup-posts.has-rank {
+	counter-reset: itmar-rank;
+
+	> :not(.template_unit) {
+		counter-increment: itmar-rank;
+	}
+
+	.unit_image {
+		position: relative;
+
+		&::before {
+			content: counter(itmar-rank);
+			position: absolute;
+			top: 0;
+			left: 0;
+			z-index: 1;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			align-items: flex-start;
+			justify-content: flex-start;
+			box-sizing: border-box;
+			width: 36px;
+			height: 36px;
+			padding: 4px 0 0 7px;
+			/* 左上が直角の三角形 */
+			clip-path: polygon(0 0, 100% 0, 0 100%);
+			background: var(--itmar-accent-1, #0095d9);
+			color: var(--itmar-background, #fff);
+			font-size: 13px;
+			font-weight: 700;
+			line-height: 1;
+		}
+	}
+
+	/* 四角 */
+	&.rank-square .unit_image::before {
+		clip-path: none;
+		align-items: center;
+		justify-content: center;
+		width: auto;
+		min-width: 24px;
+		height: 24px;
+		padding: 0 4px;
+		font-size: 12px;
+	}
+
+	/* 1〜3位だけ、背景色を変えられる（--rank-color-N が無ければ既定の色） */
+	> :not(.template_unit):nth-child(1 of :not(.template_unit)) .unit_image::before {
+		background: var(--rank-color-1, var(--itmar-accent-1, #0095d9));
+	}
+	> :not(.template_unit):nth-child(2 of :not(.template_unit)) .unit_image::before {
+		background: var(--rank-color-2, var(--itmar-accent-1, #0095d9));
+	}
+	> :not(.template_unit):nth-child(3 of :not(.template_unit)) .unit_image::before {
+		background: var(--rank-color-3, var(--itmar-accent-1, #0095d9));
+	}
+
+	.template_unit .unit_image::before {
+		content: none;
+	}
+}

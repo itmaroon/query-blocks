@@ -148,6 +148,7 @@ declare const itmar_option: {
 
 declare const itmar_post_option: {
 	slug?: string;
+	id?: number;
 };
 
 declare const mobile_flg: boolean | undefined;

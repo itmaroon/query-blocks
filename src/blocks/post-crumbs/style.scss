@@ -19,3 +19,22 @@
 		color: var(--itmar-err-message);
 	}
 }
+
+/*
+ * パンくずの最後（現在地）。区切りの「/」を出さず、文字を薄くする。
+ * エディターでは itmar_design_crumbs、公開側では itmar-query-crumbs-title がタイトルのクラス。
+ */
+.wp-block-itmar-post-crumbs {
+	.itmar_design_crumbs:last-child,
+	.itmar-query-crumbs-title:last-child {
+		.itmar-wrap::before,
+		.itmar-wrap::after {
+			content: none;
+		}
+
+		.itmar-wrap > * {
+			color: var(--itmar-placeholder, #888);
+			font-weight: 400;
+		}
+	}
+}
