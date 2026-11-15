@@ -2,6 +2,7 @@
 	'dependencies' => array(
 		'lodash',
 		'react',
+		'react-dom',
 		'react-jsx-runtime',
 		'wp-api-fetch',
 		'wp-block-editor',
@@ -12,5 +13,5 @@
 		'wp-i18n',
 		'wp-url'
 	),
-	'version' => 'c2c3fcda6c25852517ed'
+	'version' => 'd7ac4e2deb425ead8587'
 );

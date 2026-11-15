@@ -61,6 +61,10 @@
       "type": "string",
       "default": "24px"
     },
+    "cardAlign": {
+      "type": "string",
+      "default": "center"
+    },
     "scrollLink": {
       "type": "boolean",
       "default": false

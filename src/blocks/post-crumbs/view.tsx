@@ -1,4 +1,6 @@
 import { createElement } from "react";
+import { DEFAULT_LANG, currentViewLang, textForLang } from "../../lang";
+import { paramToObject } from "../../termParam";
 import { createRoot } from "react-dom/client";
 import { format, getSettings } from "@wordpress/date";
 
@@ -53,26 +55,6 @@ const parseJson = (s, fallback = {}) => {
 		return fallback;
 	}
 };
-
-// front-common の paramToObject と同等（termParamObj を termQueryObj に変換）
-function paramToObject(prm, taxArray) {
-	return Object.entries(prm)
-		.filter(([key]) => key !== "tax_relation")
-		.flatMap(([key, value]) => {
-			const values =
-				typeof value === "string" ? value.split(",").map(Number) : [value];
-			return values.flatMap((val) =>
-				taxArray.flatMap((item) =>
-					item.terms
-						.filter((term) => term.id === val)
-						.map((term) => ({
-							taxonomy: item.value,
-							term: { id: term.id, slug: term.slug, name: term.name },
-						})),
-				),
-			);
-		});
-}
 
 function renderRichText(richText, titleType, dateFormat, headingType) {
 	const disp =
@@ -164,7 +146,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
 			// 表示配列を組む
 			const crumbArray = [];
-			crumbArray.push(crumbsRoot.dataset.post_name || "");
+			//投稿タイプの名前。言語ごとの名前があれば、表示している言語のものを使う
+			let postTypeNames: Record<string, string> = {
+				[DEFAULT_LANG]: crumbsRoot.dataset.post_name || "",
+			};
+			try {
+				postTypeNames = {
+					...postTypeNames,
+					...JSON.parse(crumbsRoot.dataset.post_name_lang || "{}"),
+				};
+			} catch (e) {
+				//読めないときは、既定の言語の名前だけ
+			}
+			crumbArray.push(textForLang(postTypeNames, currentViewLang()));
 
 			if (keyword) crumbArray.push(`"${keyword}"`);
 			if (periodDisp) crumbArray.push(periodDisp);

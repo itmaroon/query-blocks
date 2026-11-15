@@ -17,6 +17,14 @@
 			"type": "number",
 			"default": 3
 		},
+		"stickyPos": {
+			"type": "string",
+			"default": ""
+		},
+		"stickyOffset": {
+			"type": "string",
+			"default": "0px"
+		},
 		"isArrowButton": {
 			"type": "boolean",
 			"default": true

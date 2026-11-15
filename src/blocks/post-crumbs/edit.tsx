@@ -1,12 +1,13 @@
 import { __ } from "@wordpress/i18n";
 import "./editor.scss";
+import PostTypeNameLangControls from "./PostTypeNameLangControls";
 
 import {
 	useBlockProps,
 	useInnerBlocksProps,
 	InspectorControls,
 } from "@wordpress/block-editor";
-import { PanelBody, SelectControl } from "@wordpress/components";
+import { PanelBody, SelectControl, TextControl } from "@wordpress/components";
 
 import { useEffect, useState, useMemo } from "@wordpress/element";
 import { useSelect, useDispatch } from "@wordpress/data";
@@ -39,14 +40,33 @@ const flattenBlocks = (blocks) => {
 };
 
 export default function Edit({ attributes, setAttributes, clientId }) {
-	const { selectedBlockId, groupBlockAttributes, crumbBlockAttributes } =
-		attributes;
+	const {
+		selectedBlockId,
+		groupBlockAttributes,
+		crumbBlockAttributes,
+		stickyPos,
+		postTypeNameLang,
+		stickyOffset,
+		stickyOffsetMobile,
+	} = attributes;
 	// ブロック操作関数を取得
 	const { replaceInnerBlocks } = useDispatch("core/block-editor");
 
 	//インナーブロックのひな型を用意
 	const TEMPLATE = [];
-	const blockProps = useBlockProps();
+	const blockProps = useBlockProps(
+		stickyPos
+			? {
+					className: `is-sticky is-sticky-${stickyPos}`,
+					style: {
+						"--crumbs-sticky-offset": stickyOffset || "0px",
+						...(stickyOffsetMobile
+							? { "--crumbs-sticky-offset-sp": stickyOffsetMobile }
+							: {}),
+					},
+			  }
+			: {},
+	);
 	const innerBlocksProps = useInnerBlocksProps(blockProps, {
 		allowedBlocks: ["itmar/design-group", "itmar/design-title"],
 		template: TEMPLATE,
@@ -205,6 +225,44 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 						onChange={(changeOption) => {
 							setAttributes({ selectedBlockId: changeOption });
 						}}
+					/>
+					<SelectControl
+						label={__("Stick on scroll", "query-blocks")}
+						value={stickyPos || ""}
+						options={[
+							{ label: __("Off", "query-blocks"), value: "" },
+							{ label: __("Stick to top", "query-blocks"), value: "top" },
+							{ label: __("Stick to bottom", "query-blocks"), value: "bottom" },
+						]}
+						help={__(
+							"Keeps the breadcrumbs in view while the page scrolls, within its parent block.",
+							"query-blocks",
+						)}
+						onChange={(val: string) => setAttributes({ stickyPos: val })}
+					/>
+					{stickyPos && (
+						<TextControl
+							label={__("Distance from the edge", "query-blocks")}
+							value={stickyOffset}
+							help={__("Example: 0px, 80px (leave room for a fixed header)", "query-blocks")}
+							onChange={(val: string) =>
+								setAttributes({ stickyOffset: val || "0px" })
+							}
+						/>
+					)}
+					{stickyPos && (
+						<TextControl
+							label={__("Distance from the edge (Mobile)", "query-blocks")}
+							value={stickyOffsetMobile}
+							help={__("Leave empty to use the same distance as the desktop.", "query-blocks")}
+							onChange={(val: string) =>
+								setAttributes({ stickyOffsetMobile: val })
+							}
+						/>
+					)}
+					<PostTypeNameLangControls
+						value={postTypeNameLang}
+						onChange={(val) => setAttributes({ postTypeNameLang: val })}
 					/>
 				</PanelBody>
 			</InspectorControls>

@@ -13,6 +13,7 @@ import {
 	SelectControl,
 	RangeControl,
 	RadioControl,
+	TextControl,
 } from "@wordpress/components";
 
 import { useEffect, useState, useCallback, useMemo } from "@wordpress/element";
@@ -76,6 +77,8 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		//currentPage,
 		dispOfItems,
 		isArrowButton,
+		stickyPos,
+		stickyOffset,
 		groupBlockAttributes,
 		numBlockAttributes,
 		dummyBlockAttributes,
@@ -90,7 +93,14 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 
 	//インナーブロックのひな型を用意
 	const TEMPLATE = [];
-	const blockProps = useBlockProps();
+const blockProps = useBlockProps(
+		stickyPos
+			? {
+					className: `is-sticky is-sticky-${stickyPos}`,
+					style: { "--pagenation-sticky-offset": stickyOffset || "0px" },
+			  }
+			: {},
+	);
 	const innerBlocksProps = useInnerBlocksProps(blockProps, {
 		allowedBlocks: ["itmar/design-group", "itmar/design-button"],
 		template: TEMPLATE,
@@ -408,6 +418,30 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 								onChange={(val) => setAttributes({ dispOfItems: val })}
 							/>
 						</>
+					)}
+					<SelectControl
+						label={__("Stick on scroll", "query-blocks")}
+						value={stickyPos || ""}
+						options={[
+							{ label: __("Off", "query-blocks"), value: "" },
+							{ label: __("Stick to bottom", "query-blocks"), value: "bottom" },
+							{ label: __("Stick to top", "query-blocks"), value: "top" },
+						]}
+						help={__(
+							"Keeps the pagination in view while the page scrolls, within its parent block.",
+							"query-blocks",
+						)}
+						onChange={(val: string) => setAttributes({ stickyPos: val })}
+					/>
+					{stickyPos && (
+						<TextControl
+							label={__("Distance from the edge", "query-blocks")}
+							value={stickyOffset}
+							help={__("Example: 0px, 16px", "query-blocks")}
+							onChange={(val: string) =>
+								setAttributes({ stickyOffset: val || "0px" })
+							}
+						/>
 					)}
 				</PanelBody>
 			</InspectorControls>

@@ -19,3 +19,20 @@
 		color: var(--itmar-err-message);
 	}
 }
+
+/*
+ * Stick on scroll。スクロールしても、親のブロックの中で画面の端に留める。
+ * 親（または祖先）に overflow: hidden / auto があると効かない。
+ */
+.wp-block-itmar-post-pagenation.is-sticky {
+	position: sticky;
+	z-index: 50;
+
+	&.is-sticky-bottom {
+		bottom: var(--pagenation-sticky-offset, 0px);
+	}
+
+	&.is-sticky-top {
+		top: var(--pagenation-sticky-offset, 0px);
+	}
+}

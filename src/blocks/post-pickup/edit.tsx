@@ -33,6 +33,7 @@ import {
 	createBlockTree,
 	getPeriodQuery,
 	restFieldes,
+	useIsIframeMobile,
 } from "itmar-block-packages";
 
 //階層化されたフィールドオブジェクトを.つなぎの文字列にする関数
@@ -114,6 +115,7 @@ const ALLOWED_BLOCKS = [
 	"core/image",
 	"core/paragraph",
 	"itmar/design-button",
+	"core/video",
 ];
 
 export default function Edit({ attributes, setAttributes, clientId }) {
@@ -138,6 +140,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		cardColumns,
 		cardColumnsMobile,
 		cardGap,
+		cardAlign,
 		showRank,
 		rankShape,
 		rankColor1,
@@ -151,6 +154,9 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		emptyMessageAttributes,
 		emptyGroupAttributes,
 	} = attributes;
+
+	//エディターのプレビューがモバイル幅か
+	const isMobile = useIsIframeMobile();
 
 	// dispatch関数を取得
 	const { replaceInnerBlocks, updateBlockAttributes } =
@@ -393,6 +399,9 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 	//slide-mv の中の Pickup Posts では、スライドのデザインは、slide-mv に置かれた design-group をそのまま使う。
 	//（保存済みの記録を使うと、記録より多く置いたスライドが、再構成のたびに空のスライドに置き換わる）
 	const isInSlideMv = parentBlock?.name === "itmar/slide-mv";
+	//エディターでも、フロントと同じ列の並びで見せる（複数投稿・カードを並べるレイアウトのとき）
+	const isRowPreview =
+		cardLayout === "row" && pickupType === "multi" && !isInSlideMv;
 	const slideDesignBlocks = isInSlideMv
 		? (parentBlock?.innerBlocks || []).filter(
 				(block) => block.name !== "itmar/pickup-posts",
@@ -739,20 +748,24 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 						)}
 						{cardLayout === "row" && (
 							<>
-								<RangeControl
-									label={__("Columns (DeskTop)", "query-blocks")}
-									value={cardColumns}
-									min={1}
-									max={6}
-									onChange={(val) => setAttributes({ cardColumns: val })}
-								/>
-								<RangeControl
-									label={__("Columns (Mobile)", "query-blocks")}
-									value={cardColumnsMobile}
-									min={1}
-									max={3}
-									onChange={(val) => setAttributes({ cardColumnsMobile: val })}
-								/>
+								{/* エディターのプレビュー幅に合わせて、どちらか一方だけを出す */}
+								{!isMobile ? (
+									<RangeControl
+										label={__("Columns (DeskTop)", "query-blocks")}
+										value={cardColumns}
+										min={1}
+										max={6}
+										onChange={(val) => setAttributes({ cardColumns: val })}
+									/>
+								) : (
+									<RangeControl
+										label={__("Columns (Mobile)", "query-blocks")}
+										value={cardColumnsMobile}
+										min={1}
+										max={3}
+										onChange={(val) => setAttributes({ cardColumnsMobile: val })}
+									/>
+								)}
 								<TextControl
 									label={__("Gap between cards", "query-blocks")}
 									value={cardGap}
@@ -760,6 +773,20 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 									onChange={(val: string) =>
 										setAttributes({ cardGap: val || "24px" })
 									}
+								/>
+								<SelectControl
+									label={__("Last row alignment", "query-blocks")}
+									value={cardAlign || "center"}
+									options={[
+										{ label: __("Left", "query-blocks"), value: "left" },
+										{ label: __("Center", "query-blocks"), value: "center" },
+										{ label: __("Right", "query-blocks"), value: "right" },
+									]}
+									help={__(
+										"How the cards in the last row, which has fewer than the set columns, are aligned.",
+										"query-blocks",
+									)}
+									onChange={(val: string) => setAttributes({ cardAlign: val })}
 								/>
 							</>
 						)}
@@ -908,7 +935,33 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 						</Notice>
 					)}
 					<div className="edit_area">
-						<div {...innerBlocksProps} />
+						<div
+							{...innerBlocksProps}
+							{...(isRowPreview
+								? {
+										"data-card_layout": "row",
+				...(cardAlign === "left" || cardAlign === "right"
+					? { "data-card_align": cardAlign }
+					: {}),
+										style: {
+											...innerBlocksProps.style,
+											"--pickup-cols": cardColumns || 3,
+											"--pickup-cols-sp": cardColumnsMobile || 1,
+											"--pickup-gap": cardGap || "24px",
+										},
+									}
+								: {})}
+						>
+							{innerBlocksProps.children}
+							{isRowPreview &&
+								Array.from({
+									length: Math.max(0, Math.min((numberOfItems || 6) - 1, 11)),
+								}).map((_, i) => (
+									<div key={`ghost-${i}`} className="itmar_card_ghost" aria-hidden="true">
+										{i + 2}
+									</div>
+								))}
+						</div>
 					</div>
 				</div>
 			)}

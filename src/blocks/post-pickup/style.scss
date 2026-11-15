@@ -73,8 +73,17 @@
 	flex-wrap: wrap;
 	gap: var(--pickup-gap, 24px);
 	align-items: stretch;
+	// 最後の行（端数）の配置。既定は中央。左・右は data-card_align で指定する
+	justify-content: center;
+	&[data-card_align="left"] {
+		justify-content: flex-start;
+	}
+	&[data-card_align="right"] {
+		justify-content: flex-end;
+	}
 
 	> .template_unit,
+	> .itmar-wrap,
 	> .wp-block-itmar-design-group {
 		flex: 0 0
 			calc(
@@ -85,10 +94,15 @@
 		max-width: none;
 		min-width: 0;
 		box-sizing: border-box;
+		// カードの左右の余白は、デザイングループの配置（auto）に任せない。
+		// auto だと、最後の行の余った幅を余白が吸って、中央に寄らない
+		margin-left: 0 !important;
+		margin-right: 0 !important;
 	}
 
 	@media (max-width: 767px) {
 		> .template_unit,
+		> .itmar-wrap,
 		> .wp-block-itmar-design-group {
 			flex-basis: calc(
 				(100% - var(--pickup-gap, 24px) * (var(--pickup-cols-sp, 1) - 1)) /
@@ -163,5 +177,20 @@
 
 	.template_unit .unit_image::before {
 		content: none;
+	}
+}
+
+/* フィールドの動画（コアの動画ブロック）のプレーヤー。幅いっぱいの 16:9 */
+.wp-block-itmar-pickup-posts .wp-block-video[class*="sp_field_"] {
+	width: 100%;
+	margin: 0 0 1em;
+
+	.itmar_video_player {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border: 0;
+		border-radius: 8px;
+		background: #000;
 	}
 }

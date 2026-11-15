@@ -7,6 +7,7 @@ import {
 	subscribe,
 	setState,
 } from "itmar-block-packages";
+import { paramToObject } from "../../termParam";
 
 // リロード判定（新旧ブラウザ対応）
 const __itmar_isReload__ = (() => {
@@ -64,33 +65,6 @@ function readTermsParamFromUrl() {
 	} catch {
 		return null;
 	}
-}
-
-// termParamObj（URLのterms）→ termQueryObj（[{taxonomy, term:{id,slug,name}}]）へ
-function paramToObject(prm, taxArray) {
-	if (!prm || !taxArray) return [];
-
-	return Object.entries(prm)
-		.filter(([key]) => key !== "tax_relation")
-		.flatMap(([key, value]) => {
-			// value は "1,2" or number or array など混在し得る前提で吸収
-			const values = Array.isArray(value)
-				? value
-				: typeof value === "string"
-				? value.split(",").map(Number)
-				: [value];
-
-			return values.flatMap((val) =>
-				taxArray.flatMap((tax) =>
-					tax.terms
-						.filter((term) => term.id === Number(val))
-						.map((term) => ({
-							taxonomy: tax.value,
-							term: { id: term.id, slug: term.slug, name: term.name },
-						})),
-				),
-			);
-		});
 }
 
 // checkbox（name=slug）から taxonomy を親 group の class で推測する

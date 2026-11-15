@@ -65,6 +65,48 @@ function itmar_register_access_counter()
 }
 add_action('plugins_loaded', 'itmar_register_access_counter');
 
+/**
+ * 個別ページの本文は、Pickup Posts が REST から取って、ブラウザーで差し込む（front-common.ts）。
+ * サーバーは本文のブロックを描画しないので、WordPress が描画のときに行う、ブロックの CSS と
+ * スクリプトの読み込みが起きない。ここで、本文が使うブロックの分を読み込む。
+ *
+ * @param WP_Post $post 表示中の投稿
+ */
+function itmar_query_blocks_enqueue_post_assets($post)
+{
+	if (!$post || '' === $post->post_content) {
+		return;
+	}
+
+	$names = array();
+	$collect = function (array $blocks) use (&$collect, &$names) {
+		foreach ($blocks as $block) {
+			if (!empty($block['blockName'])) {
+				$names[$block['blockName']] = true;
+			}
+			if (!empty($block['innerBlocks'])) {
+				$collect($block['innerBlocks']);
+			}
+		}
+	};
+	$collect(parse_blocks($post->post_content));
+
+	$registry = WP_Block_Type_Registry::get_instance();
+	foreach (array_keys($names) as $name) {
+		$type = $registry->get_registered($name);
+		if (!$type) {
+			continue;
+		}
+		$styles = array_merge((array) $type->style_handles, (array) $type->view_style_handles);
+		foreach (array_unique(array_filter($styles)) as $handle) {
+			wp_enqueue_style($handle);
+		}
+		foreach (array_unique(array_filter((array) $type->view_script_handles)) as $handle) {
+			wp_enqueue_script($handle);
+		}
+	}
+}
+
 function itmar_query_blocks_front()
 {
 	//管理画面以外（フロントエンド側でのみ読み込む）
@@ -79,6 +121,8 @@ function itmar_query_blocks_front()
 				'slug' => $slug,
 				'id' => (int) $post->ID,
 			));
+
+			itmar_query_blocks_enqueue_post_assets($post);
 		}
 	}
 }

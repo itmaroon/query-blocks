@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { currentViewLang, textForLang } from "../../lang";
 import { createRoot } from "react-dom/client";
 
 import { createButtonStyleCss } from "../../../../block-collections/src/blocks/design-button/StyleButton";
@@ -106,7 +107,11 @@ const AdjacentPostLink = ({ post, attributes }) => {
 	);
 	const titleClassName = buildBlockSupportClasses(titleAttributes);
 	const headingType = String(titleAttributes.headingType || "H3").toLowerCase();
-	const headingContent = String(titleAttributes.headingContent || "");
+	//言語ごとの文字（オブジェクト）のときは、表示している言語の文字を選ぶ
+	const headingContent = textForLang(
+		titleAttributes.headingContent,
+		currentViewLang(),
+	);
 	const isBlank = Boolean(titleAttributes.isBlank);
 
 	return (

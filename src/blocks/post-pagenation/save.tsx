@@ -6,6 +6,8 @@ export default function save({ attributes }) {
 		pageType,
 		dispOfItems,
 		isArrowButton,
+		stickyPos,
+		stickyOffset,
 		groupBlockAttributes,
 		numBlockAttributes,
 		dummyBlockAttributes,
@@ -16,7 +18,16 @@ export default function save({ attributes }) {
 	} = attributes;
 
 	return (
-		<div {...useBlockProps.save()}>
+		<div
+			{...useBlockProps.save(
+				stickyPos
+					? {
+							className: `is-sticky is-sticky-${stickyPos}`,
+							style: { "--pagenation-sticky-offset": stickyOffset || "0px" },
+					  }
+					: {},
+			)}
+		>
 			<div
 				id={`page_${selectedBlockId}`}
 				data-page_type={pageType}

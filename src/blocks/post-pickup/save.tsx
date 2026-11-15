@@ -20,6 +20,7 @@ export default function save({ attributes }) {
 		cardColumns,
 		cardColumnsMobile,
 		cardGap,
+		cardAlign,
 		showRank,
 		rankShape,
 		rankColor1,
@@ -67,6 +68,10 @@ export default function save({ attributes }) {
 			data-block_map={JSON.stringify(blockMap)}
 			{...(cardLayout && cardLayout !== "styles4"
 				? { "data-card_layout": cardLayout }
+				: {})}
+			{...(cardLayout === "row" &&
+			(cardAlign === "left" || cardAlign === "right")
+				? { "data-card_align": cardAlign }
 				: {})}
 			{...(scrollLink ? { "data-scroll_link": "true" } : {})}
 			{...(orderBy ? { "data-order_by": orderBy } : {})}

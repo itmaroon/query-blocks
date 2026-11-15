@@ -1,1 +1,1 @@
-.wp-block-itmar-post-pagenation{box-sizing:border-box;width:100%}.wp-block-itmar-post-pagenation .error{color:var(--itmar-err-message)}
+.wp-block-itmar-post-pagenation{box-sizing:border-box;width:100%}.wp-block-itmar-post-pagenation .error{color:var(--itmar-err-message)}.wp-block-itmar-post-pagenation.is-sticky{position:sticky;z-index:50}.wp-block-itmar-post-pagenation.is-sticky.is-sticky-bottom{bottom:var(--pagenation-sticky-offset,0)}.wp-block-itmar-post-pagenation.is-sticky.is-sticky-top{top:var(--pagenation-sticky-offset,0)}

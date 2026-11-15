@@ -13,9 +13,24 @@
       "type": "string",
       "default": ""
     },
+    "stickyPos": {
+      "type": "string",
+      "default": ""
+    },
+    "stickyOffsetMobile": {
+      "type": "string",
+      "default": ""
+    },
+    "stickyOffset": {
+      "type": "string",
+      "default": "0px"
+    },
     "postTypeName": {
       "type": "string",
       "default": ""
+    },
+    "postTypeNameLang": {
+      "type": "object"
     },
     "groupBlockAttributes": {
       "type": "object",

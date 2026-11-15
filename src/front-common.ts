@@ -123,8 +123,95 @@ const getBlockMapValue = (
 	return blockMap[fieldName];
 };
 
+/**
+ * 値のないフィールドの要素を取り除く。
+ * 取り除いて中身がなくなったデザイングループ（動画のボタンと再生時間を入れた行など）は、余白だけが残らないよう、グループごと取り除く。
+ */
+const removeFieldElement = (el: Element) => {
+	let target: Element = el;
+	for (;;) {
+		const contents = target.parentElement;
+		target.remove();
+		//親が design-group の group_contents で、空になったなら、そのグループ（.itmar-wrap）ごと取り除く
+		const group = contents?.classList.contains("group_contents")
+			? contents.closest(".wp-block-itmar-design-group")
+			: null;
+		if (!contents || !group || contents.children.length > 0) break;
+		target = group.parentElement?.classList.contains("itmar-wrap")
+			? group.parentElement
+			: group;
+	}
+};
+
+/**
+ * 動画のURLを、埋め込みのURLに直す。YouTube と Vimeo に対応。それ以外（MP4 などのファイル）は null。
+ * YouTube は、視聴者の追跡を減らすため、youtube-nocookie.com の埋め込みを使う。
+ */
+const toVideoEmbedUrl = (url: string): string | null => {
+	let u: URL;
+	try {
+		u = new URL(url, window.location.href);
+	} catch {
+		return null;
+	}
+	const host = u.hostname.replace(/^www\./, "");
+	let id: string | null = null;
+	if (host === "youtu.be") {
+		id = u.pathname.slice(1).split("/")[0] || null;
+	} else if (host === "youtube.com" || host === "m.youtube.com") {
+		if (u.pathname === "/watch") {
+			id = u.searchParams.get("v");
+		} else {
+			const m = u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);
+			id = m ? m[1] : null;
+		}
+	}
+	if (id && /^[\w-]{6,20}$/.test(id)) {
+		return `https://www.youtube-nocookie.com/embed/${id}`;
+	}
+	if (host === "vimeo.com" || host === "player.vimeo.com") {
+		const m = u.pathname.match(/(\d{5,})/);
+		if (m) return `https://player.vimeo.com/video/${m[1]}`;
+	}
+	return null;
+};
+
+/**
+ * コアの動画ブロック（figure.wp-block-video）に、フィールドの動画を入れる。
+ * ファイルの動画は <video>、YouTube / Vimeo は <iframe> で、幅いっぱいの 16:9 のプレーヤーにする。
+ */
+const renderVideoField = (el: Element, url: string) => {
+	const figure = el.matches("figure") ? el : el.querySelector("figure") || el;
+	figure.querySelectorAll("video, iframe").forEach((n) => n.remove());
+	const embed = toVideoEmbedUrl(url);
+	let player: HTMLElement;
+	if (embed) {
+		const iframe = document.createElement("iframe");
+		iframe.src = embed;
+		iframe.loading = "lazy";
+		iframe.allowFullscreen = true;
+		iframe.setAttribute(
+			"allow",
+			"accelerometer; encrypted-media; picture-in-picture; fullscreen",
+		);
+		iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+		iframe.title = "video";
+		player = iframe;
+	} else {
+		const video = document.createElement("video");
+		//#t=0.1 で、再生前に最初の場面を表示する（真っ黒な画面にしない）
+		video.src = url.includes("#") ? url : `${url}#t=0.1`;
+		video.controls = true;
+		video.playsInline = true;
+		video.preload = "metadata";
+		player = video;
+	}
+	player.classList.add("itmar_video_player");
+	figure.appendChild(player);
+};
+
 //カスタムフィールドを検索する関数
-const searchFieldObjects = (obj: unknown, fieldKey: string): unknown => {
+const searchFieldObjects =(obj: unknown, fieldKey: string): unknown => {
 	if (!obj || typeof obj !== "object") return null;
 
 	const keys = fieldKey.split(".");
@@ -175,6 +262,15 @@ const getMediaInfoFromAPI = async (
 	const mediaInfo = await apiFetch({ path });
 	return mediaInfo as MediaInfo;
 };
+
+/**
+ * 差し込んだ本文（Markdown の目次やコードの色分けなど）を、各ブロックのスクリプトに知らせる。
+ * 文書に入ったあとに呼ぶ。
+ */
+function notifyContentInjected() {
+	document.dispatchEvent(new CustomEvent("itmar:content-injected"));
+	(window as unknown as { PR?: { prettyPrint: () => void } }).PR?.prettyPrint();
+}
 
 export const toReactStyle = (style: unknown): AnyRecord | null => {
 	if (!style || typeof style !== "object") return null;
@@ -443,6 +539,24 @@ const ModifyFieldElement = async (
 			//フィールドとブロックの対応マップからブロック名を抽出
 			const blockName = getBlockMapValue(blockMap, fieldName);
 
+				//値が空のカスタムフィールド（動画のURLなど、任意の項目）は、ひな型の仮の文字やボタンを残さず、要素ごと取り除く
+				const isCustomFieldName = /^(acf_|meta_)/.test(fieldName);
+				const isEmptyValue =
+					fieldValue === undefined ||
+					fieldValue === null ||
+					fieldValue === "" ||
+					(Array.isArray(fieldValue) && fieldValue.length === 0);
+				if (
+					isCustomFieldName &&
+					isEmptyValue &&
+					(blockName === "itmar/design-title" ||
+						blockName === "itmar/design-button" ||
+						blockName === "core/video")
+				) {
+					removeFieldElement(el);
+					continue;
+				}
+
 			//フィールドの種類によって書き換え方が変わる
 			switch (blockName) {
 				case "itmar/design-title":
@@ -508,6 +622,9 @@ const ModifyFieldElement = async (
 							? fieldValue.rendered || ""
 							: fieldValue || "";
 
+					//差し込んだ本文を、各ブロックのビュースクリプトに知らせる（目次など）。コードの色分けも、ここで当てる
+					notifyContentInjected();
+
 					break;
 				case "core/image":
 					const iElement = el.querySelector("img");
@@ -546,6 +663,10 @@ const ModifyFieldElement = async (
 						iElement.classList.add(`wp-image-${fieldValue.id}`);
 					}
 
+					break;
+				case "core/video":
+					//動画のURL（ファイル / YouTube / Vimeo）を、プレーヤーにして入れる
+					renderVideoField(el, String(fieldValue));
 					break;
 				case "itmar/design-button":
 					const buttonElement = el.querySelector("button");
@@ -1017,10 +1138,17 @@ const replaceContent = async (
 			const taxTermObjects: TaxTermObject[] = [];
 			for (const tax of dispTaxonomies) {
 				const endpoint = def_tax_map[tax] ?? tax;
-				const term_info = (await apiFetch({
-					path: `/wp/v2/${endpoint}?post=${pickup.id}`,
-				})) as Array<{ name: string }>;
-				taxTermObjects.push({ [tax]: term_info.map((term) => term.name) });
+				try {
+					const term_info = (await apiFetch({
+						path: `/wp/v2/${endpoint}?post=${pickup.id}`,
+					})) as Array<{ name: string }>;
+					taxTermObjects.push({ [tax]: term_info.map((term) => term.name) });
+				} catch (error) {
+					//その投稿タイプに結びついていない分類などで、取得に失敗することがある。
+					//この分類のチップだけを空にして、カード全体の描画は続ける
+					console.warn(`Failed to get terms of "${tax}" for post ${pickup.id}`, error);
+					taxTermObjects.push({ [tax]: [] });
+				}
 			}
 
 			//ブロック要素にデータを注入する（終わるまで待つ）
@@ -1058,6 +1186,8 @@ const replaceContent = async (
 		const fragment = document.createDocumentFragment();
 		readyCards.forEach((card) => fragment.appendChild(card));
 		target_block.appendChild(fragment);
+		//切り離した状態で作ったカードは、ここで初めて文書に入る。本文のスクリプトは、これを待つ
+		notifyContentInjected();
 
 		//template 内の .hide-wrapper を全部探す
 		const wrappers = template.querySelectorAll(".hide-wrapper");
@@ -1304,7 +1434,8 @@ export const pickupChange = (
 				postsToRender = rawPosts;
 			} else {
 				//現在の投稿を探す。IDがあればIDで（翻訳版は同じスラッグを持つので、スラッグでは区別できない）
-				const currentId = itmar_post_option?.id;
+				//wp_localize_script は数値を文字列にして渡す（"5403"）。厳密比較のため、数値にそろえる
+				const currentId = Number(itmar_post_option?.id) || 0;
 				targetIndex = currentId
 					? rawPosts.findIndex((post) => Number(post.id) === currentId)
 					: rawPosts.findIndex(
@@ -1338,31 +1469,5 @@ export const pickupChange = (
 		.catch((error) => console.error(error));
 };
 
-export const paramToObject = (
-	prm: QueryParams,
-	taxArray: TaxonomyOption[],
-): SelectedTerm[] => {
-	return Object.entries(prm)
-		.filter(([key]) => key !== "tax_relation") // 不要なキーを除外
-		.flatMap(([key, value]) => {
-			// カンマ区切りを配列化して処理
-			const values =
-				typeof value === "string"
-					? value.split(",").map(Number)
-					: [Number(value)];
-			return values.flatMap((val) =>
-				taxArray.flatMap((item) =>
-					item.terms
-						.filter((term) => term.id === val)
-						.map((term) => ({
-							taxonomy: item.value,
-							term: {
-								id: term.id,
-								slug: term.slug,
-								name: term.name,
-							},
-						})),
-				),
-			);
-		});
-};
+//URLの terms をターム情報に変換する関数は、termParam.ts に共通化した（IDもスラッグも受け付ける）
+export { paramToObject } from "./termParam";
