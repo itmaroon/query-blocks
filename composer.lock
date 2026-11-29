@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "itmar/block-class-package",
-            "version": "v1.4.4",
+            "version": "v1.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/itmaroon/block-class-package.git",
-                "reference": "8ac10e0d035f3b40d4273ef5c17a3b6244dfb5b3"
+                "reference": "1b694677a07bea8fe98ef9c0773a2b54b75021bb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/itmaroon/block-class-package/zipball/8ac10e0d035f3b40d4273ef5c17a3b6244dfb5b3",
-                "reference": "8ac10e0d035f3b40d4273ef5c17a3b6244dfb5b3",
+                "url": "https://api.github.com/repos/itmaroon/block-class-package/zipball/1b694677a07bea8fe98ef9c0773a2b54b75021bb",
+                "reference": "1b694677a07bea8fe98ef9c0773a2b54b75021bb",
                 "shasum": ""
             },
             "require": {
@@ -42,9 +42,9 @@
             "description": "Gutenberg block class package",
             "support": {
                 "issues": "https://github.com/itmaroon/block-class-package/issues",
-                "source": "https://github.com/itmaroon/block-class-package/tree/v1.4.4"
+                "source": "https://github.com/itmaroon/block-class-package/tree/v1.4.6"
             },
-            "time": "2026-08-20T05:47:06+00:00"
+            "time": "2026-11-29T11:35:34+00:00"
         },
         {
             "name": "itmar/loader-package",
