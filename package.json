@@ -1,6 +1,6 @@
 {
 	"name": "query-blocks",
-	"version": "0.1.0",
+	"version": "2.3.1",
 	"description": "WordPressの投稿を表示するブロック集です",
 	"author": "WebクリエイターITmaroon",
 	"license": "GPL-2.0-or-later",

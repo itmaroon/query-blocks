@@ -6,7 +6,7 @@
  * Description:       A collection of blocks that display WordPress posts
  * Requires at least: 6.4
  * Requires PHP:      8.1.22
- * Version:           2.2.0
+ * Version:           2.3.1
  * Author:            Web Creator ITmaroon
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -140,7 +140,15 @@ add_filter('pre_render_block', function ($pre_render, $parsed_block) {
 		($parsed_block['blockName'] ?? '') === 'core/post-content'
 		&& in_array('sp_field_content', preg_split('/\s+/', (string) ($parsed_block['attrs']['className'] ?? '')), true)
 	) {
-		return '<div class="wp-block-post-content sp_field_content"></div>';
+		//余白・色・文字などのブロックサポート（style属性やクラス）を、入れ物に引き継ぐ。ブロックの設定が、フロントで効かなくなるのを避ける
+		$previous = WP_Block_Supports::$block_to_render;
+		WP_Block_Supports::$block_to_render = $parsed_block;
+		$supports = WP_Block_Supports::get_instance()->apply_block_supports();
+		WP_Block_Supports::$block_to_render = $previous;
+
+		$class = trim('wp-block-post-content ' . ($supports['class'] ?? ''));
+		$style = isset($supports['style']) ? ' style="' . esc_attr($supports['style']) . '"' : '';
+		return '<div class="' . esc_attr($class) . '"' . $style . '></div>';
 	}
 	return $pre_render;
 }, 10, 2);

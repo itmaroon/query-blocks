@@ -3,7 +3,7 @@ Contributors:      itmaroon
 Tags:              block, post, taxsonomy, field, query
 Requires at least: 6.4
 Tested up to:      7.1
-Stable tag:        2.2.0
+Stable tag:        2.3.1
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP: 8.2.10
@@ -76,6 +76,21 @@ OR…
 8. Post Pagination forward/backward navigation
 
 == Changelog ==
+= 2.3.1 =
+- Fixed: Post Pickup removes obsolete taxonomy conditions and display choices only after successfully reading the selected post type's registered taxonomies, without stale requests overwriting newer selections.
+- Fixed: custom-field button URLs no longer inherit post-filter query parameters; post permalink links continue to retain them.
+- Fixed: image custom fields accept image URL strings directly. Non-image URLs and failed media lookups no longer prevent the remaining card content from rendering.
+- Fixed: Post Content placeholders preserve WordPress block-support classes and styles when Post Pickup renders article content.
+
+= 2.3.0 =
+- Added: Post Pickup has a new card layout, "One design, cards in a row". Set the number of columns (desktop and mobile) and the gap. A last row with fewer cards can be aligned left, center or right. The editor shows the layout, with ghost cards for the other positions.
+- Added: custom fields can be shown in a Core Video block (block map: core/video). A file URL becomes a video player, and a YouTube or Vimeo URL becomes an embedded player.
+- Added: an empty custom field no longer leaves its sample text, button or video on the page. The element, and a group that becomes empty, are removed.
+- Added: ?terms= accepts a term slug as well as a term ID, for example ?terms={"genre":"design"}. Post Crumbs and Post Filter understand it too, so the breadcrumb shows the narrowed term.
+- Fixed: if the terms of a taxonomy cannot be read for a post (for example the taxonomy is no longer attached to the post type), the other cards are still shown.
+- Improved: rebuilt with the latest shared packages (itmar-block-packages 3.4.0). No configuration changes are required.
+- Compatibility: the new settings are saved only when they are used, so blocks that are already saved are not affected.
+
 = 2.2.0 =
 - Added: Post Pickup has a new "Order By" setting (Select Query Type: Nomal). You can order by date (default), by "Order" (Page Attributes), by title, or randomly, and choose ascending or descending. Existing blocks keep their current order (newest first) because the setting is saved only when it is used.
 - Added: when ordering by "Order" (Page Attributes), posts whose order is 0 (not set) come last, and posts with the same number are sorted by newest date. The post type needs the Page Attributes support.
@@ -127,6 +142,12 @@ Fixed a bug in Post Pickup where the selection button was not displayed when the
 * Release
 
 == Upgrade Notice ==
+= 2.3.1 =
+Fixes taxonomy selection, custom-field image and button URLs, and Post Content styles. Check Post Pickup blocks that use custom fields or have changed post types.
+
+= 2.3.0 =
+Rebuilt with the latest shared packages. No configuration changes are required.
+
 = 2.1.2 =
 Fixes the sample image showing instead of the gallery images in the slider. No configuration changes are required.
 

@@ -671,7 +671,11 @@ const ModifyFieldElement = async (
 				case "itmar/design-button":
 					const buttonElement = el.querySelector("button");
 					if (!buttonElement) break;
-					const valWithPrm = `${fieldValue}${urlParam}`;
+					//投稿へのリンクには、絞り込みの条件（urlParam）を引き継ぐ。カスタムフィールドのURL（外部のサイトなど）には、付けない
+					const valWithPrm =
+						fieldName === "link"
+							? `${fieldValue}${urlParam}`
+							: String(fieldValue);
 					buttonElement.setAttribute("data-selected_page", valWithPrm);
 					break;
 				case "itmar/slide-mv":
@@ -894,9 +898,30 @@ const ModifyFieldElement = async (
 							});
 						} else {
 							// 単一画像フィールド
-							const media_info = await getMediaInfoFromAPI(
-								value as string | number | MediaInfo,
-							);
+							let media_info: MediaInfo | null = null;
+							if (typeof value === "string" && !/^\d+$/.test(value.trim())) {
+								/*
+								 * 値が URL の文字列のとき（戻り値が URL の画像フィールド、または、ページの URL を入れたフィールド）。
+								 * メディアの ID ではないので、メディア情報は取りに行かない（取りに行くと 404 で、カード全体が出なくなる）。
+								 * 画像の URL ならそのまま使い、画像でなければ、取り入れない。
+								 */
+								if (/\.(jpe?g|png|gif|webp|avif|svg)(\?.*)?$/i.test(value.trim())) {
+									images.push({
+										url: value.trim(),
+										alt: "",
+										type: "acf_image",
+										field,
+									});
+								}
+							} else {
+								try {
+									media_info = await getMediaInfoFromAPI(
+										value as string | number | MediaInfo,
+									);
+								} catch (error) {
+									console.warn(`Failed to get media for "${field}"`, error);
+								}
+							}
 							if (media_info) {
 								images.push({
 									url: media_info.source_url,

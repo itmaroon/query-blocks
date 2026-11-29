@@ -1,5 +1,6 @@
 import { useSelect, useDispatch } from "@wordpress/data";
 import isEqual from "lodash/isEqual";
+import apiFetch from "@wordpress/api-fetch";
 
 import { __, sprintf } from "@wordpress/i18n";
 
@@ -41,7 +42,12 @@ const custumFieldsToString = (obj, prefix = "") => {
 	return Object.entries(obj).flatMap(([key, value]) => {
 		const fieldName = prefix ? `${prefix}.${key}` : key; //prefixはグループ名
 
-		if (typeof value === "object" && value !== null && key != "acf_gallery") {
+		/*
+		 * グループ（オブジェクト）だけを、.つなぎに展開する。配列（ギャラリーなど、複数の値を持つ1つのフィールド）は、
+		 * 展開せず、そのフィールドの名前のままにする。以前は、acf_gallery という名前のときだけ展開しなかったので、
+		 * 別の名前のギャラリー（acf_figure など）が、読み込みのたびに選択から消えていた。
+		 */
+		if (typeof value === "object" && value !== null && !Array.isArray(value)) {
 			return custumFieldsToString(value, fieldName);
 		} else {
 			return fieldName;
@@ -154,6 +160,36 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		emptyMessageAttributes,
 		emptyGroupAttributes,
 	} = attributes;
+
+	// InspectorControls may be unmounted when this block is not selected. Keep
+	// saved taxonomy selections valid independently of the settings panel.
+	const [taxonomyRegistration, setTaxonomyRegistration] = useState<{
+		slug: string;
+		taxonomies: string[];
+	} | null>(null);
+	useEffect(() => {
+		if (!selectedSlug) return;
+		let cancelled = false;
+		apiFetch<{ taxonomies?: string[] }>({ path: `/wp/v2/types/${selectedSlug}` })
+			.then((postType) => {
+				if (!cancelled && Array.isArray(postType?.taxonomies) &&
+					postType.taxonomies.every((slug) => typeof slug === "string")) {
+					setTaxonomyRegistration({ slug: selectedSlug, taxonomies: postType.taxonomies });
+				}
+			})
+			.catch(() => { /* A failed lookup must not clear saved settings. */ });
+		return () => { cancelled = true; };
+	}, [selectedSlug]);
+	useEffect(() => {
+		if (!taxonomyRegistration || taxonomyRegistration.slug !== selectedSlug) return;
+		const allowed = new Set(taxonomyRegistration.taxonomies);
+		const nextDisplay = dispTaxonomies.filter((slug) => allowed.has(slug));
+		const nextTerms = choiceTerms.filter((item) => allowed.has(item.taxonomy));
+		const updates: Record<string, unknown> = {};
+		if (!isEqual(nextDisplay, dispTaxonomies)) updates.dispTaxonomies = nextDisplay;
+		if (!isEqual(nextTerms, choiceTerms)) updates.choiceTerms = nextTerms;
+		if (Object.keys(updates).length) setAttributes(updates);
+	}, [taxonomyRegistration, selectedSlug, dispTaxonomies, choiceTerms, setAttributes]);
 
 	//エディターのプレビューがモバイル幅か
 	const isMobile = useIsIframeMobile();
