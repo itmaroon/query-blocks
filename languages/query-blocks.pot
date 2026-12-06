@@ -2,17 +2,17 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Query Blocks 2.3.1\n"
+"Project-Id-Version: Query Blocks 2.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/query-blocks\n"
+"POT-Creation-Date: 2026-10-11T05:31:30+02:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-11T05:31:30+02:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: query-blocks\n"
+"X-Generator: WP-CLI 2.12.0\n"
 
 #. Plugin Name of the plugin
 #: query-blocks.php
@@ -35,26 +35,24 @@ msgid "Web Creator ITmaroon"
 msgstr ""
 
 #: build/blocks/post-crumbs/index.js:1
-msgid "This block displays the selection status of post data in breadcrumb format."
+msgid ""
+"This block displays the selection status of post data in breadcrumb format."
 msgstr ""
 
 #: build/blocks/post-crumbs/index.js:1
 msgid "Product"
 msgstr ""
 
-#: build/blocks/post-crumbs/index.js:1
-#: build/blocks/post-filter/index.js:1
+#: build/blocks/post-crumbs/index.js:1 build/blocks/post-filter/index.js:1
 msgid "Linked Post Block"
 msgstr ""
 
-#: build/blocks/post-crumbs/index.js:1
-#: build/blocks/post-filter/index.js:1
+#: build/blocks/post-crumbs/index.js:1 build/blocks/post-filter/index.js:1
 #: build/blocks/post-pagenation/index.js:1
 msgid "Select Pickup Posts Block"
 msgstr ""
 
-#: build/blocks/post-crumbs/index.js:1
-#: build/blocks/post-filter/index.js:1
+#: build/blocks/post-crumbs/index.js:1 build/blocks/post-filter/index.js:1
 #: build/blocks/post-pagenation/index.js:1
 msgid "Select a block"
 msgstr ""
@@ -68,7 +66,9 @@ msgid "Date"
 msgstr ""
 
 #: build/blocks/post-filter/index.js:1
-msgid "This block provides users with the ability to set filters such as category and date for the Post Block."
+msgid ""
+"This block provides users with the ability to set filters such as category "
+"and date for the Post Block."
 msgstr ""
 
 #: build/blocks/post-filter/index.js:1
@@ -95,8 +95,7 @@ msgstr ""
 msgid "Custom fields to select"
 msgstr ""
 
-#: build/blocks/post-filter/index.js:1
-#: build/blocks/post-filter/index.js:2
+#: build/blocks/post-filter/index.js:1 build/blocks/post-filter/index.js:2
 msgid "Year"
 msgstr ""
 
@@ -108,20 +107,20 @@ msgstr ""
 msgid "Day"
 msgstr ""
 
-#: build/blocks/post-filter/index.js:1
-#: build/blocks/post-filter/index.js:2
+#: build/blocks/post-filter/index.js:1 build/blocks/post-filter/index.js:2
 msgid "Start of period"
 msgstr ""
 
-#: build/blocks/post-filter/index.js:1
-#: build/blocks/post-filter/index.js:2
+#: build/blocks/post-filter/index.js:1 build/blocks/post-filter/index.js:2
 msgid "End of period"
 msgstr ""
 
 #. translators: %1$d: number of choices, %2$d: maximum
 #: build/blocks/post-filter/index.js:2
 #, js-format
-msgid "This period makes %1$d choices. Only the first %2$d are shown. Please narrow the period."
+msgid ""
+"This period makes %1$d choices. Only the first %2$d are shown. Please narrow"
+" the period."
 msgstr ""
 
 #: build/blocks/post-filter/index.js:2
@@ -131,11 +130,15 @@ msgstr ""
 #. translators: %s: name of the taxonomy (for example "Creator").
 #: build/blocks/post-filter/view.js:3
 #, js-format
-msgid "No choices are shown for \"%s\" because this taxonomy has no terms yet. Add terms and assign them to posts, and the choices appear here."
+msgid ""
+"No choices are shown for \"%s\" because this taxonomy has no terms yet. Add "
+"terms and assign them to posts, and the choices appear here."
 msgstr ""
 
 #: build/blocks/post-pagenation/index.js:1
-msgid "This block displays pagination. It works in conjunction with the Post Block to switch pages."
+msgid ""
+"This block displays pagination. It works in conjunction with the Post Block "
+"to switch pages."
 msgstr ""
 
 #: build/blocks/post-pagenation/index.js:1
@@ -175,7 +178,9 @@ msgid "There were no relevant articles."
 msgstr ""
 
 #: build/blocks/post-pickup/index.js:1
-msgid "This block picks up and displays articles that you want to draw attention to."
+msgid ""
+"This block picks up and displays articles that you want to draw attention "
+"to."
 msgstr ""
 
 #: build/blocks/post-pickup/index.js:1
@@ -257,21 +262,21 @@ msgstr ""
 #. translators: %s: block titles
 #: build/blocks/post-pickup/index.js:2
 #, js-format
-msgid "%s cannot be placed here. The contents of this block are the template for one post and are repeated for each post. Please move it outside this block."
+msgid ""
+"%s cannot be placed here. The contents of this block are the template for "
+"one post and are repeated for each post. Please move it outside this block."
 msgstr ""
 
 #: build/blocks/post-pickup/view.js:1
 msgid "There is no image set."
 msgstr ""
 
-#: build/blocks/post-crumbs/block.json
-#: src/blocks/post-crumbs/block.json
+#: build/blocks/post-crumbs/block.json src/blocks/post-crumbs/block.json
 msgctxt "block title"
 msgid "Post Crumbs"
 msgstr ""
 
-#: build/blocks/post-filter/block.json
-#: src/blocks/post-filter/block.json
+#: build/blocks/post-filter/block.json src/blocks/post-filter/block.json
 msgctxt "block title"
 msgid "Post Filter"
 msgstr ""
@@ -282,8 +287,7 @@ msgctxt "block title"
 msgid "Post Pagenation"
 msgstr ""
 
-#: build/blocks/post-pickup/block.json
-#: src/blocks/post-pickup/block.json
+#: build/blocks/post-pickup/block.json src/blocks/post-pickup/block.json
 msgctxt "block title"
 msgid "Pickup Posts"
 msgstr ""
@@ -293,7 +297,10 @@ msgid "Link scroll to slider"
 msgstr ""
 
 #: build/blocks/post-pickup/index.js:1
-msgid "When an item passes the center of the screen, the slider in the same section switches to the slide with the same order. Use the same post type, query and order for both."
+msgid ""
+"When an item passes the center of the screen, the slider in the same section"
+" switches to the slide with the same order. Use the same post type, query "
+"and order for both."
 msgstr ""
 
 #: build/blocks/post-pickup/index.js:1
@@ -317,7 +324,10 @@ msgid "Random"
 msgstr ""
 
 #: build/blocks/post-pickup/index.js:1
-msgid "Uses the \"Order\" number in each post's Page Attributes. The post type needs the Page Attributes support. Posts with 0 (not set) come last, and posts with the same number are sorted by newest date."
+msgid ""
+"Uses the \"Order\" number in each post's Page Attributes. The post type "
+"needs the Page Attributes support. Posts with 0 (not set) come last, and "
+"posts with the same number are sorted by newest date."
 msgstr ""
 
 #: build/blocks/post-pickup/index.js:1
@@ -330,4 +340,164 @@ msgstr ""
 
 #: build/blocks/post-pickup/index.js:1
 msgid "Descending"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx src/blocks/post-pagenation/edit.tsx
+msgid "Stick on scroll"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx src/blocks/post-pagenation/edit.tsx
+msgid "Off"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx src/blocks/post-pagenation/edit.tsx
+msgid "Stick to top"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx src/blocks/post-pagenation/edit.tsx
+msgid "Stick to bottom"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx
+msgid ""
+"Keeps the breadcrumbs in view while the page scrolls, within its parent "
+"block."
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx src/blocks/post-pagenation/edit.tsx
+msgid "Distance from the edge"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx
+msgid "Example: 0px, 80px (leave room for a fixed header)"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx
+msgid "Distance from the edge (Mobile)"
+msgstr ""
+
+#: src/blocks/post-crumbs/edit.tsx
+msgid "Leave empty to use the same distance as the desktop."
+msgstr ""
+
+#: src/blocks/post-crumbs/PostTypeNameLangControls.tsx
+msgid "Post type name (%s)"
+msgstr ""
+
+#: src/blocks/post-crumbs/PostTypeNameLangControls.tsx
+msgid "Shown in this language. If empty, the default language name is used."
+msgstr ""
+
+#: src/blocks/post-pagenation/edit.tsx
+msgid ""
+"Keeps the pagination in view while the page scrolls, within its parent "
+"block."
+msgstr ""
+
+#: src/blocks/post-pagenation/edit.tsx
+msgid "Example: 0px, 16px"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Card Layout"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Layout pattern"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "4 styles (by image shape)"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "One design, vertical list"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "One design, cards in a row"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid ""
+"Every post uses the same card design. The cards are laid out side by side on"
+" the front end; the editor shows one card."
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Every post uses the same card design, one below another."
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid ""
+"The card design is chosen from 4 styles by the image's shape and the item "
+"number."
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Show item number"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid ""
+"Shows 1, 2, 3... in the top-left corner of the element with the class "
+"\"unit_image\" in each card. The color follows the theme's accent color."
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Number shape"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Triangle"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Square"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Columns (DeskTop)"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Columns (Mobile)"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Gap between cards"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Example: 24px, 2rem"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Last row alignment"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Left"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Center"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Right"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid ""
+"How the cards in the last row, which has fewer than the set columns, are "
+"aligned."
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "Item Number Color"
+msgstr ""
+
+#: src/blocks/post-pickup/edit.tsx
+msgid "No. %d background"
 msgstr ""

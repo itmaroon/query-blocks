@@ -3,7 +3,7 @@ Contributors:      itmaroon
 Tags:              block, post, taxsonomy, field, query
 Requires at least: 6.4
 Tested up to:      7.1
-Stable tag:        2.3.1
+Stable tag:        2.4.1
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP: 8.2.10
@@ -76,6 +76,16 @@ OR…
 8. Post Pagination forward/backward navigation
 
 == Changelog ==
+= 2.4.1 =
+- Fixed: the core Post Content block placed in a Post Pickup template now keeps its padding and margin on the front end. The placeholder is rendered with the block's own supports.
+- Improved: on translated pages (for example /en/) the Post Filter replaces the labels of taxonomy options with the translated term names, including options that were saved with Japanese labels. This works together with the term name translation of Slug Translater 2.1.0 and does not change the values sent for filtering.
+
+= 2.4.0 =
+- Changed: custom-field videos in Post Pickup now autoplay silently, loop and hide playback controls. File videos use inline playback and pause while outside the viewport.
+- Fixed: file videos preserve their intrinsic aspect ratio instead of always using a 16:9 player.
+- Added: field Video blocks have a "動画の表示" style panel with native, landscape, portrait, mobile (390 x 844) and square ratios. An explicit ratio crops the video from its center. Existing blocks without a ratio keep their native video proportions.
+- Improved: YouTube and Vimeo embeds request muted autoplay, looping and hidden controls. YouTube single-video loops include the playlist parameter.
+
 = 2.3.1 =
 - Fixed: Post Pickup removes obsolete taxonomy conditions and display choices only after successfully reading the selected post type's registered taxonomies, without stale requests overwriting newer selections.
 - Fixed: custom-field button URLs no longer inherit post-filter query parameters; post permalink links continue to retain them.
@@ -142,6 +152,12 @@ Fixed a bug in Post Pickup where the selection button was not displayed when the
 * Release
 
 == Upgrade Notice ==
+= 2.4.1 =
+Fixes missing padding and margin on Post Content inside Post Pickup, and shows translated term names in Post Filter on translated pages. No configuration changes are required.
+
+= 2.4.0 =
+Post Pickup field videos now use muted autoplay and looping without playback controls. Videos keep their native proportions; choose a ratio under the field Video block's Styles panel to crop a landscape file into a portrait preview. Browser autoplay policies and external video-provider restrictions still apply.
+
 = 2.3.1 =
 Fixes taxonomy selection, custom-field image and button URLs, and Post Content styles. Check Post Pickup blocks that use custom fields or have changed post types.
 

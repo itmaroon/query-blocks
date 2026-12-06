@@ -1,3 +1,4 @@
+import { renderVideoField } from "./videoField";
 import apiFetch from "@wordpress/api-fetch";
 import { __ } from "@wordpress/i18n";
 import { format, getSettings } from "@wordpress/date";
@@ -141,73 +142,6 @@ const removeFieldElement = (el: Element) => {
 			? group.parentElement
 			: group;
 	}
-};
-
-/**
- * 動画のURLを、埋め込みのURLに直す。YouTube と Vimeo に対応。それ以外（MP4 などのファイル）は null。
- * YouTube は、視聴者の追跡を減らすため、youtube-nocookie.com の埋め込みを使う。
- */
-const toVideoEmbedUrl = (url: string): string | null => {
-	let u: URL;
-	try {
-		u = new URL(url, window.location.href);
-	} catch {
-		return null;
-	}
-	const host = u.hostname.replace(/^www\./, "");
-	let id: string | null = null;
-	if (host === "youtu.be") {
-		id = u.pathname.slice(1).split("/")[0] || null;
-	} else if (host === "youtube.com" || host === "m.youtube.com") {
-		if (u.pathname === "/watch") {
-			id = u.searchParams.get("v");
-		} else {
-			const m = u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);
-			id = m ? m[1] : null;
-		}
-	}
-	if (id && /^[\w-]{6,20}$/.test(id)) {
-		return `https://www.youtube-nocookie.com/embed/${id}`;
-	}
-	if (host === "vimeo.com" || host === "player.vimeo.com") {
-		const m = u.pathname.match(/(\d{5,})/);
-		if (m) return `https://player.vimeo.com/video/${m[1]}`;
-	}
-	return null;
-};
-
-/**
- * コアの動画ブロック（figure.wp-block-video）に、フィールドの動画を入れる。
- * ファイルの動画は <video>、YouTube / Vimeo は <iframe> で、幅いっぱいの 16:9 のプレーヤーにする。
- */
-const renderVideoField = (el: Element, url: string) => {
-	const figure = el.matches("figure") ? el : el.querySelector("figure") || el;
-	figure.querySelectorAll("video, iframe").forEach((n) => n.remove());
-	const embed = toVideoEmbedUrl(url);
-	let player: HTMLElement;
-	if (embed) {
-		const iframe = document.createElement("iframe");
-		iframe.src = embed;
-		iframe.loading = "lazy";
-		iframe.allowFullscreen = true;
-		iframe.setAttribute(
-			"allow",
-			"accelerometer; encrypted-media; picture-in-picture; fullscreen",
-		);
-		iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-		iframe.title = "video";
-		player = iframe;
-	} else {
-		const video = document.createElement("video");
-		//#t=0.1 で、再生前に最初の場面を表示する（真っ黒な画面にしない）
-		video.src = url.includes("#") ? url : `${url}#t=0.1`;
-		video.controls = true;
-		video.playsInline = true;
-		video.preload = "metadata";
-		player = video;
-	}
-	player.classList.add("itmar_video_player");
-	figure.appendChild(player);
 };
 
 //カスタムフィールドを検索する関数

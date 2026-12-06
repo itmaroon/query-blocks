@@ -1,0 +1,102 @@
+{
+  "errors": [],
+  "checks": [
+    "Template video ratios and editor caches updated with valid saved markup",
+    "Desktop and portrait videos autoplay silently, hide controls and loop without a click on desktop and phone",
+    "Saved template opens without validation errors and keeps the mobile ratio"
+  ],
+  "applied": {
+    "id": 6695,
+    "hash": "5f40e29f425f9d917c84a5de5832de4a96c108039df06e5e714ad869c43ba91f",
+    "otherAttributesPreserved": true
+  },
+  "viewports": [
+    {
+      "size": {
+        "width": 1440,
+        "height": 1000
+      },
+      "rows": [
+        {
+          "field": "sp_field_acf_showroom_video_url",
+          "autoplay": true,
+          "muted": true,
+          "loop": true,
+          "controls": false,
+          "inline": true,
+          "time": 1.512651,
+          "paused": false,
+          "ratio": 1.7828054298642535,
+          "width": 394,
+          "height": 221,
+          "intrinsic": [
+            1280,
+            720
+          ]
+        },
+        {
+          "field": "sp_field_acf_mobile-video",
+          "autoplay": true,
+          "muted": true,
+          "loop": true,
+          "controls": false,
+          "inline": true,
+          "time": 3.100472,
+          "paused": false,
+          "ratio": 0.4624413145539906,
+          "width": 394,
+          "height": 852,
+          "intrinsic": [
+            1280,
+            720
+          ]
+        }
+      ]
+    },
+    {
+      "size": {
+        "width": 390,
+        "height": 844
+      },
+      "rows": [
+        {
+          "field": "sp_field_acf_showroom_video_url",
+          "autoplay": true,
+          "muted": true,
+          "loop": true,
+          "controls": false,
+          "inline": true,
+          "time": 4.884605,
+          "paused": false,
+          "ratio": 1.7790055248618784,
+          "width": 322,
+          "height": 181,
+          "intrinsic": [
+            1280,
+            720
+          ]
+        },
+        {
+          "field": "sp_field_acf_mobile-video",
+          "autoplay": true,
+          "muted": true,
+          "loop": true,
+          "controls": false,
+          "inline": true,
+          "time": 6.441373,
+          "paused": false,
+          "ratio": 0.4619799139167862,
+          "width": 322,
+          "height": 697,
+          "intrinsic": [
+            1280,
+            720
+          ]
+        }
+      ]
+    }
+  ],
+  "loopTime": 0.524973,
+  "invalid": [],
+  "passed": true
+}

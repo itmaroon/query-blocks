@@ -10,8 +10,9 @@
 		'wp-components',
 		'wp-data',
 		'wp-element',
+		'wp-hooks',
 		'wp-i18n',
 		'wp-url'
 	),
-	'version' => '698dd0e8aae0edf2e6ff'
+	'version' => '2a4a38085e2139e727d6'
 );

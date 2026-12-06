@@ -8,6 +8,7 @@ import {
 	setState,
 } from "itmar-block-packages";
 import { paramToObject } from "../../termParam";
+import { currentViewLang, DEFAULT_LANG } from "../../lang";
 
 // リロード判定（新旧ブラウザ対応）
 const __itmar_isReload__ = (() => {
@@ -238,6 +239,17 @@ function pruneInvalidCheckboxes(filterContainer: Element, taxArray) {
 				}
 
 				renderedSet.add(String(checkboxName));
+
+				// 保存されたラベルは、編集したときの言語の名前。ほかの言語のページでは、その言語のターム名（REST が返す）にする
+				if (blockElement && currentViewLang() !== DEFAULT_LANG) {
+					const translated = termLabelMap.get(String(checkboxName));
+					const labelDiv =
+						checkbox.parentElement?.nextElementSibling ??
+						blockElement.querySelector("div");
+					if (translated && labelDiv && labelDiv.tagName === "DIV") {
+						labelDiv.textContent = translated;
+					}
+				}
 			},
 		);
 

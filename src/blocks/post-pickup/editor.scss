@@ -3,6 +3,12 @@
  *
  * Replace them with your own styles or remove the file completely.
  */
+.wp-block-video[class*="sp_field_"] video {
+	width: 100%;
+	height: auto;
+	aspect-ratio: var(--itmar-video-aspect, auto);
+	object-fit: cover;
+}
 .itmar_post_blocks_pannel {
 	.components-query-controls,.components-range-control {
 		width: 100%;

@@ -180,7 +180,7 @@
 	}
 }
 
-/* フィールドの動画（コアの動画ブロック）のプレーヤー。幅いっぱいの 16:9 */
+/* MP4等は素材の縦横比を保持する。外部iframeのみ、メタデータを取得できないため16:9を既定にする。 */
 .wp-block-itmar-pickup-posts .wp-block-video[class*="sp_field_"] {
 	width: 100%;
 	margin: 0 0 1em;
@@ -188,9 +188,19 @@
 	.itmar_video_player {
 		display: block;
 		width: 100%;
-		aspect-ratio: 16 / 9;
 		border: 0;
 		border-radius: 8px;
 		background: #000;
+	}
+
+	video.itmar_video_player {
+		height: auto;
+		aspect-ratio: auto;
+		object-fit: contain;
+	}
+
+	iframe.itmar_video_player {
+		height: auto;
+		aspect-ratio: 16 / 9;
 	}
 }
