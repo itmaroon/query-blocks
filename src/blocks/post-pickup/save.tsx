@@ -28,6 +28,18 @@ export default function save({ attributes }) {
 		rankColor3,
 	} = attributes;
 
+	//投稿の中のスライダーに置いた設定用のブロックは、フィールド名だけを持つ
+	if (attributes.relationField) {
+		return (
+			<div
+				{...useBlockProps.save()}
+				data-relation_field={attributes.relationField}
+				{...(orderBy ? { "data-order_by": orderBy } : {})}
+				{...(orderBy && order ? { "data-order": order } : {})}
+			/>
+		);
+	}
+
 	//1〜3位の番号の背景色（指定があるときだけ CSS 変数で渡す）
 	const rankStyle = showRank
 		? {

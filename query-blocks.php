@@ -33,8 +33,24 @@ if (!function_exists('get_plugin_data')) {
 }
 
 require_once __DIR__ . '/vendor/itmar/loader-package/src/register_autoloader.php';
+require_once __DIR__ . '/inc/relation-records.php';
 
 use Itmar\BlockClassPackage\ItmarAccessClass;
+
+//階層のない投稿タイプの編集画面に「順序」欄を出す（Pickup Posts の「Order (Page Attributes)」で使う）
+add_action('enqueue_block_editor_assets', function () {
+	$asset_file = __DIR__ . '/build/page-order/index.asset.php';
+	if (!file_exists($asset_file)) return;
+	$asset = include $asset_file;
+	wp_enqueue_script(
+		'itmar-query-blocks-page-order',
+		plugins_url('build/page-order/index.js', __FILE__),
+		$asset['dependencies'],
+		$asset['version'],
+		true
+	);
+	wp_set_script_translations('itmar-query-blocks-page-order', 'query-blocks', __DIR__ . '/languages');
+});
 
 $block_entry = new \Itmar\BlockClassPackage\ItmarEntryClass();
 
@@ -437,6 +453,11 @@ function itmar_search_endpoint($request)
 						$post_data['acf'][$field] = get_field($field_selector, $post_id);
 					}
 				}
+			}
+
+			//投稿オブジェクトのフィールドは、表示に使う項目だけにする（下書きや本文を公開しない）
+			if (!empty($post_data['acf'])) {
+				$post_data['acf'] = itmar_relation_filter_fields($post_data['acf'], $post_id, $lang);
 			}
 
 			$posts[] = $post_data;

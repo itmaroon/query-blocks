@@ -82,6 +82,9 @@ document.addEventListener("DOMContentLoaded", () => {
 		".wp-block-itmar-pickup-posts",
 	);
 	pickups.forEach((pickupEl) => {
+		//投稿の中のスライダーの設定用。自分では記事を取得しない
+		if (pickupEl.dataset.relation_field) return;
+
 		const ctx = registerPickup(pickupEl);
 		if (!ctx) return;
 

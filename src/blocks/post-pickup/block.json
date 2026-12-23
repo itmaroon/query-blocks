@@ -111,6 +111,9 @@
 			"type":"array",
 			"default":[]
 		},
+		"relationField": {
+			"type": "string"
+		},
 		"blockMap":{
 			"type":"object",
 			"default":{

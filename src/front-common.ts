@@ -1,5 +1,10 @@
 import { renderVideoField } from "./videoField";
 import apiFetch from "@wordpress/api-fetch";
+import {
+	isRelationList,
+	blockNameOf,
+	type RelationRecord,
+} from "./relation";
 import { __ } from "@wordpress/i18n";
 import { format, getSettings } from "@wordpress/date";
 
@@ -129,7 +134,10 @@ const getBlockMapValue = (
  * 取り除いて中身がなくなったデザイングループ（動画のボタンと再生時間を入れた行など）は、余白だけが残らないよう、グループごと取り除く。
  */
 const removeFieldElement = (el: Element) => {
-	let target: Element = el;
+	//Slide MV は、外側の器ごと取り除く（器が残ると、横並びの幅を分け合ってしまう）
+	let target: Element = el.classList.contains("wp-block-itmar-slide-mv")
+		? (el.closest(".itmar-slide-mv-style-root") ?? el)
+		: el;
 	for (;;) {
 		const contents = target.parentElement;
 		target.remove();
@@ -421,6 +429,131 @@ const getSelectedTaxonomyTerms = (
 };
 
 //フロントエンドで取得した投稿データで書き換える関数
+/**
+ * 選んだ記事の数だけ、Slide MV の最初のスライドを複製して、値を入れる。
+ */
+const fillRelationContent = async (slide: Element, record: RelationRecord) => {
+	const placeholders = slide.querySelectorAll(".sp_rel_content");
+	if (!placeholders.length) return;
+
+	let html = "";
+	if (record.rest_base) {
+		try {
+			const result = await apiFetch<{ content?: { rendered?: string } }>({
+				path: `/wp/v2/${record.rest_base}/${record.id}?_fields=content`,
+			});
+			html = result.content?.rendered ?? "";
+		} catch (error) {
+			console.warn(`Failed to get the content of post ${record.id}`, error);
+		}
+	}
+	placeholders.forEach((el) => {
+		if (!html) {
+			removeFieldElement(el);
+			return;
+		}
+		//段落の中には本文を入れられないので、div にする
+		const content = document.createElement("div");
+		content.className = el.className.replace("sp_rel_content", "sp_rel_body");
+		content.style.cssText = (el as HTMLElement).style.cssText;
+		content.style.visibility = "visible";
+		content.innerHTML = html;
+		el.replaceWith(content);
+	});
+};
+
+//選んだ記事を並べ替える。「順序」は 0（未設定）を最後にし、同じ値は新しい日付を先にする（通常の投稿と同じ）
+const sortRelationRecords = (
+	records: RelationRecord[],
+	orderBy?: string,
+	order?: string,
+): RelationRecord[] => {
+	if (!orderBy) return records;
+	const dir =
+		(order ?? (orderBy === "menu_order" || orderBy === "title" ? "asc" : "desc")) ===
+		"asc"
+			? 1
+			: -1;
+	const date = (r: RelationRecord) => String(r.date ?? "");
+	const menu = (r: RelationRecord) => Number(r.menu_order ?? 0);
+	const title = (r: RelationRecord) =>
+		String((r.title as { rendered?: string } | undefined)?.rendered ?? "");
+	return [...records].sort((a, b) => {
+		if (orderBy === "menu_order") {
+			const za = menu(a) === 0 ? 1 : 0;
+			const zb = menu(b) === 0 ? 1 : 0;
+			if (za !== zb) return za - zb;
+			if (menu(a) !== menu(b)) return (menu(a) - menu(b)) * dir;
+			return date(b).localeCompare(date(a));
+		}
+		if (orderBy === "title") return title(a).localeCompare(title(b), "ja") * dir;
+		if (orderBy === "date") return date(a).localeCompare(date(b)) * dir;
+		return 0;
+	});
+};
+
+const buildRelationSlides = async (
+	el: Element,
+	records: RelationRecord[],
+	post_num: number,
+) => {
+	const swiper = el.querySelector<HTMLElement>(".swiper");
+	const wrapper = swiper?.querySelector(":scope > .swiper-wrapper");
+	let template = wrapper?.querySelector(":scope > .swiper-slide, :scope > a");
+	//Design Group をリンクにすると a > .swiper-slide の形で保存され、Swiper がスライドと認識しない。
+	//a をスライドの内側に入れ替える。
+	if (template?.tagName === "A") {
+		const link = template;
+		const inner = link.querySelector(":scope > .swiper-slide");
+		if (inner) {
+			link.replaceChildren(...Array.from(inner.childNodes));
+			inner.append(link);
+		}
+		template = inner;
+	}
+	if (!swiper || !wrapper || !template) return;
+
+	//IDの付け直し（カードごとに、別のスライダーにする）
+	const swiperId = `slide-rel-${post_num}-${Math.random().toString(36).slice(2, 7)}`;
+	swiper.setAttribute("data-swiper-id", swiperId);
+	["prev", "next", "pagination", "scrollbar"].forEach((suffix) => {
+		const base =
+			suffix === "prev" || suffix === "next"
+				? `swiper-button-${suffix}`
+				: `swiper-${suffix}`;
+		el.querySelectorAll(`.${base}`).forEach((target) => {
+			target.setAttribute("class", `${base} ${swiperId}-${suffix}`);
+		});
+	});
+
+	//並び順は、ひな型の中の Pickup Posts の設定に従う（未設定なら、フィールドで選んだ順）
+	const orderSource = wrapper.querySelector<HTMLElement>("[data-relation_field]");
+	records = sortRelationRecords(
+		records,
+		orderSource?.dataset.order_by,
+		orderSource?.dataset.order,
+	);
+
+	const slides: Element[] = [];
+	for (const record of records) {
+		const slide = template.cloneNode(true) as HTMLElement;
+		await fillRelationContent(slide, record);
+		await ModifyFieldElement(
+			slide,
+			record as unknown as PickupPost,
+			[],
+			{},
+			post_num,
+			"",
+			"sp_rel_",
+		);
+		//スライドの Design Group をリンクにしたときは、記事のページを開く（通常の投稿のカードと同じ）
+		slide.querySelector(":scope > a")?.setAttribute("href", record.link || "");
+		slides.push(slide);
+	}
+	wrapper.replaceChildren(...slides);
+};
+
 const ModifyFieldElement = async (
 	element: Element,
 	post: PickupPost,
@@ -428,9 +561,12 @@ const ModifyFieldElement = async (
 	blockMap: BlockMap,
 	post_num: number,
 	urlParam = setUrlParam,
+	prefix = "sp_field_",
 ): Promise<void> => {
+	//選んだ記事の値を入れるとき（rel_ など）は、ブロックの種類を DOM から判断する
+	const isRelation = prefix !== "sp_field_";
 	// 最上位要素がa要素の時はそのhref属性を書き換え
-	if (element && element.tagName === "A") {
+	if (!isRelation && element && element.tagName === "A") {
 		element.setAttribute("href", post.link || "");
 	}
 	//静的コレクションで取得すること
@@ -446,18 +582,18 @@ const ModifyFieldElement = async (
 
 		// field_を含むクラス名があるかチェック
 		const hasFieldClass = classNames.some((className) =>
-			className.startsWith("sp_field_"),
+			className.startsWith(prefix),
 		);
 
 		if (hasFieldClass) {
 			// field_を含むクラス名がある場合、そのクラス内のDOM要素を書き換える
 			const fieldClassName = classNames.find((className) =>
-				className.startsWith("sp_field_"),
+				className.startsWith(prefix),
 			);
 
 			// field_を除いたクラス名を取得
 			if (!fieldClassName) continue;
-			const fieldName = fieldClassName.replace("sp_field_", "");
+			const fieldName = fieldClassName.replace(prefix, "");
 			// postオブジェクト内で、そのクラス名をキーとする値を取得
 
 			//カスタムフィールドの値取得
@@ -471,7 +607,18 @@ const ModifyFieldElement = async (
 			const fieldValue = (post[fieldName] || costumFieldValue) as any;
 
 			//フィールドとブロックの対応マップからブロック名を抽出
-			const blockName = getBlockMapValue(blockMap, fieldName);
+			const blockName = isRelation
+				? blockNameOf(el)
+				: getBlockMapValue(blockMap, fieldName);
+
+			//投稿オブジェクトのフィールドを Slide MV に割り当てたときは、記事ごとのスライドにする
+			if (
+				el.classList.contains("wp-block-itmar-slide-mv") &&
+				isRelationList(fieldValue)
+			) {
+				await buildRelationSlides(el, fieldValue, post_num);
+				continue;
+			}
 
 				//値が空のカスタムフィールド（動画のURLなど、任意の項目）は、ひな型の仮の文字やボタンを残さず、要素ごと取り除く
 				const isCustomFieldName = /^(acf_|meta_)/.test(fieldName);
@@ -481,10 +628,12 @@ const ModifyFieldElement = async (
 					fieldValue === "" ||
 					(Array.isArray(fieldValue) && fieldValue.length === 0);
 				if (
-					isCustomFieldName &&
+					(isCustomFieldName || isRelation) &&
 					isEmptyValue &&
 					(blockName === "itmar/design-title" ||
 						blockName === "itmar/design-button" ||
+						blockName === "core/paragraph" ||
+						blockName === "itmar/slide-mv" ||
 						blockName === "core/video")
 				) {
 					removeFieldElement(el);
@@ -542,8 +691,19 @@ const ModifyFieldElement = async (
 
 				case "core/paragraph":
 					// pの内容を書き換える
-					if (fieldName === "excerpt") {
+					if (isRelation && fieldName !== "excerpt" && fieldName !== "date") {
+						//タイトルは { rendered }（HTML の文字参照を含む）
+						const decoder = document.createElement("textarea");
+						decoder.innerHTML = String(fieldValue.rendered ?? fieldValue);
+						el.textContent = decoder.value;
+					} else if (fieldName === "excerpt") {
 						el.innerHTML = fieldValue.rendered;
+					} else if (fieldName === "date") {
+						el.textContent = format(
+							getSettings().formats.date,
+							fieldValue,
+							getSettings(),
+						);
 					} else {
 						el.innerHTML = fieldValue;
 					}
@@ -571,7 +731,8 @@ const ModifyFieldElement = async (
 						: undefined;
 
 					if (iElement) {
-						if (!fieldValue && !currentMediaId) {
+						if (!fieldValue && (!currentMediaId || isRelation)) {
+							iElement.removeAttribute("srcset");
 							//mediaIDがセットされていなければノーイメージ画像を設定して終了
 							iElement.classList.remove(`wp-image-${currentMediaId}`);
 							iElement.classList.add("wp-image-000");
@@ -1147,7 +1308,6 @@ const replaceContent = async (
 		target_block.appendChild(fragment);
 		//切り離した状態で作ったカードは、ここで初めて文書に入る。本文のスクリプトは、これを待つ
 		notifyContentInjected();
-
 		//template 内の .hide-wrapper を全部探す
 		const wrappers = template.querySelectorAll(".hide-wrapper");
 		wrappers.forEach((wrapper) => {

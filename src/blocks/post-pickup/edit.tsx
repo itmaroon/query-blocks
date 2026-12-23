@@ -5,6 +5,7 @@ import apiFetch from "@wordpress/api-fetch";
 import { __, sprintf } from "@wordpress/i18n";
 
 import "./editor.scss";
+import RelationEdit from "./relation-edit";
 import {
 	useBlockProps,
 	useInnerBlocksProps,
@@ -124,7 +125,44 @@ const ALLOWED_BLOCKS = [
 	"core/video",
 ];
 
-export default function Edit({ attributes, setAttributes, clientId }) {
+/*
+ * 投稿の中の Slide MV に置いたときは、その投稿の「投稿オブジェクト」フィールドの記事を使う（relation-edit.tsx）。
+ */
+export default function Edit(props) {
+	const { clientId, attributes, setAttributes } = props;
+	const field = useSelect(
+		(select) => {
+			const store = select("core/block-editor") as any;
+			const parents = store.getBlockParents(clientId);
+			const parent = store.getBlock(parents[parents.length - 1]);
+			if (
+				parent?.name !== "itmar/slide-mv" ||
+				!store.getBlockParentsByBlockName(clientId, "itmar/pickup-posts").length
+			) {
+				return undefined;
+			}
+			return String(parent.attributes?.className || "").match(
+				/(?:^|\s)sp_field_acf_(\S+)/,
+			)?.[1];
+		},
+		[clientId],
+	);
+
+	//ほかの場所へ移したときは、通常の Pickup Posts に戻す
+	useEffect(() => {
+		if (!field && attributes.relationField) {
+			setAttributes({ relationField: undefined });
+		}
+	}, [field]);
+
+	return field ? (
+		<RelationEdit {...props} field={field} />
+	) : (
+		<PickupEdit {...props} />
+	);
+}
+
+function PickupEdit({ attributes, setAttributes, clientId }) {
 	const {
 		pickupId,
 		pickupType,

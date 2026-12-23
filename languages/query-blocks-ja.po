@@ -512,3 +512,47 @@ msgstr "No.%d の背景"
 
 #~ msgid "No excerpt"
 #~ msgstr "抜粋なし"
+
+#: src/blocks/post-pickup
+msgid "Choose what each slide shows. The blocks are placed in the first Design Group of this slider."
+msgstr "各スライドに表示する項目を選びます。ブロックは、このスライダーの最初の Design Group に置かれます。"
+
+#: src/blocks/post-pickup
+msgid "Add a Design Group to this slider first."
+msgstr "先に、このスライダーに Design Group を追加してください。"
+
+
+
+
+
+#: inc/relation-records.php
+msgid "Choose a post type in the settings of the post object field."
+msgstr "投稿オブジェクトのフィールドの設定で、投稿タイプを選んでください。"
+
+
+
+
+
+#: src/blocks/post-pickup
+msgid "Slide %d"
+msgstr "スライド %d"
+
+#: src/blocks/post-pickup
+msgid "Each post is shown with the design of the first slide."
+msgstr "各記事は、1枚目のデザインで表示されます。"
+
+#: src/blocks/post-pickup
+msgid "Taxonomy"
+msgstr "分類"
+
+#: src/blocks/post-pickup/relation-edit.tsx
+msgid "Order"
+msgstr "並び順"
+
+#: src/blocks/post-pickup/relation-edit.tsx
+msgid "Selected order (default)"
+msgstr "選んだ順（初期値）"
+
+#: src/page-order/index.tsx
+msgid "Used when a block sorts posts by Order (Page Attributes). The smaller number comes first, and 0 (not set) comes last."
+msgstr "ブロックで「Order (Page Attributes)」を選んで並べるときに使います。小さい数字が先になり、0（未設定）は最後になります。"
